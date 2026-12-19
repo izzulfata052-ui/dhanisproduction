@@ -76,12 +76,17 @@ async function main() {
     await client.query(`SELECT setval(pg_get_serial_sequence('equipment_categories', 'id'), COALESCE((SELECT MAX(id) FROM equipment_categories), 1), true);`);
 
     // Seed authenticated accounts matching scripts/seed-auth-users.php
-    const defaultPass = process.env.SEED_DEFAULT_PASSWORD || 'DhanisLocal#2026';
+    const defaultPass = process.env.SEED_DEFAULT_PASSWORD || localEnv.SEED_DEFAULT_PASSWORD || '';
+    if (!defaultPass || defaultPass.length < 8) {
+      console.error('ERROR: SEED_DEFAULT_PASSWORD (minimal 8 karakter) wajib diset lewat environment variable.');
+      process.exit(1);
+    }
     const hash = bcrypt.hashSync(defaultPass, 10);
+    const ownerEmail = process.env.SEED_OWNER_EMAIL || localEnv.SEED_OWNER_EMAIL || 'owner@dhanispro.local';
     const accounts = [
       {
         id: '019a2f00-9000-7000-8000-000000000001',
-        email: 'owner@dhanispro.local',
+        email: ownerEmail,
         phone: '085642760440',
         roleId: 1,
         roleCode: 'owner',

@@ -11,11 +11,11 @@ require_once dirname(__DIR__) . '/api/bootstrap.php';
 $envMode = strtolower(env_val('APP_ENV', 'local'));
 $resetPasswords = in_array('--reset-passwords', $argv ?? [], true);
 
-$defaultLocalPass = 'DhanisLocal#2026';
+$ownerEmail = env_val('SEED_OWNER_EMAIL', 'owner@dhanispro.local');
 $accounts = [
     [
         'id' => '019a2f00-9000-7000-8000-000000000001',
-        'email' => 'owner@dhanispro.local',
+        'email' => $ownerEmail,
         'phone' => '085642760440',
         'role_id' => 1,
         'role_code' => 'owner',
@@ -62,11 +62,18 @@ $skipped = 0;
 
 foreach ($accounts as $acc) {
     $envPw = getenv($acc['env_pass_key']);
+    if (!is_string($envPw) || strlen($envPw) < 8) {
+        $envPw = getenv('SEED_DEFAULT_PASSWORD');
+    }
     if ($envMode === 'production' && (!is_string($envPw) || strlen($envPw) < 12)) {
-        fwrite(STDERR, "ERROR: {$acc['env_pass_key']} (>= 12 chars) is required in production mode.\n");
+        fwrite(STDERR, "ERROR: {$acc['env_pass_key']} atau SEED_DEFAULT_PASSWORD (>= 12 chars) wajib diset di mode production.\n");
         exit(1);
     }
-    $plain = (is_string($envPw) && strlen($envPw) >= 8) ? $envPw : $defaultLocalPass;
+    if (!is_string($envPw) || strlen($envPw) < 8) {
+        fwrite(STDERR, "ERROR: {$acc['env_pass_key']} atau SEED_DEFAULT_PASSWORD (minimal 8 karakter) wajib diset lewat environment variable.\n");
+        exit(1);
+    }
+    $plain = $envPw;
     $hash = password_hash($plain, PASSWORD_BCRYPT, ['cost' => 11]);
 
     $exists = $pdo->prepare('SELECT id FROM users WHERE email = :email LIMIT 1');
