@@ -145,7 +145,7 @@ async function main() {
   assert.equal(ld.aggregateRating.reviewCount, '12', 'JSON-LD reviewCount must match verified 12 Google reviews');
   assert.ok(ld.url.startsWith('https://'));
   const sitemap = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8');
-  assert.ok(sitemap.includes('https://www.soundsystemjogja.id/') && !sitemap.includes('#'));
+  assert.ok(sitemap.includes('https://dhanisproduction.vercel.app/') && !sitemap.includes('#'));
   console.log('[PASS] Manifest, JSON-LD (4.8 / 12 verified reviews), and sitemap.xml validated');
 
   // 7. CSS brace balance & WCAG AA Light/Dark contrast matrix

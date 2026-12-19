@@ -15,4 +15,4 @@ Disallow: /anti-slop/
 Disallow: /.agents/
 Disallow: /.impeccable/
 
-Sitemap: https://www.soundsystemjogja.id/sitemap.xml
+Sitemap: https://dhanisproduction.vercel.app/sitemap.xml

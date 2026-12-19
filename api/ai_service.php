@@ -5,7 +5,7 @@ declare(strict_types=1);
  * Server-side Dhanis AI Agent service berbasis daftar paket resmi Dhanis Production.
  * Features:
  * - Strict grounding in MariaDB catalog, deterministic inventory availability (BR-005),
- *   and verified profile/FAQ from soundsystemjogja.id.
+ *   and verified profile/FAQ from dhanisproduction.vercel.app.
  * - Structured JSON response_format validation so SKU & prices always match MariaDB.
  * - Multi-turn conversation state via Interactions API previous_interaction_id stored in PHP $_SESSION.
  * - Failover otomatis dengan jawaban deterministik dari daftar paket resmi jika layanan bahasa offline.
@@ -14,7 +14,7 @@ declare(strict_types=1);
 function ai_company_context(): array {
     return [
         'name' => 'Dhanis Production (Dhanis Pro)',
-        'website' => 'https://www.soundsystemjogja.id/',
+        'website' => 'https://dhanisproduction.vercel.app/',
         'address' => 'Jl. Diponegoro No.12, Babadan, Bantul, Kec. Bantul, Kabupaten Bantul, DIY 55711',
         'whatsapp' => '+62 856-4276-0440',
         'email' => 'dhanispro@gmail.com',
@@ -542,7 +542,7 @@ function handle_ai_chat_request(PDO $pdo): never {
 
     $sources = [
         ['id' => 'DB-CATALOG', 'title' => 'Daftar Paket Resmi Dhanis Production (' . count($catalog) . ' paket)'],
-        ['id' => 'KB-PROFILE', 'title' => 'Ketentuan Layanan soundsystemjogja.id'],
+        ['id' => 'KB-PROFILE', 'title' => 'Ketentuan Layanan dhanisproduction.vercel.app'],
     ];
     if ($mentionedDate !== null) {
         $sources[] = ['id' => 'DB-AVAIL', 'title' => 'Jadwal Unit Tanggal ' . $mentionedDate];
@@ -1088,7 +1088,7 @@ function handle_ai_stream_request(PDO $pdo): never {
 
     $sources = [
         ['id' => 'DB-CATALOG', 'title' => 'Daftar Paket Resmi Dhanis Production (' . count($catalog) . ' paket)'],
-        ['id' => 'KB-PROFILE', 'title' => 'Ketentuan Layanan soundsystemjogja.id'],
+        ['id' => 'KB-PROFILE', 'title' => 'Ketentuan Layanan dhanisproduction.vercel.app'],
     ];
     if ($mentionedDate !== null) {
         $sources[] = ['id' => 'DB-AVAIL', 'title' => 'Jadwal Unit Tanggal ' . $mentionedDate];

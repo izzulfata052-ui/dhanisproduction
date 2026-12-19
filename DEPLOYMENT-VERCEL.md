@@ -13,10 +13,10 @@ Dokumen ini menjelaskan arsitektur produksi **Dhanis Pro** yang berjalan penuh (
 
 ## URL Aktif
 
-- **Website Publik:** `https://dhanis-pro.vercel.app/`
-- **Portal Internal (Owner / Admin / Staff):** `https://dhanis-pro.vercel.app/admin/`
-- **Health Check API:** `https://dhanis-pro.vercel.app/api/v1/health`
-- **Repositori GitHub Private (`origin`):** `https://github.com/izzulfata052-ui/dhanis-pro` (auto-deploy aktif dari branch `main`).
+- **Website Publik:** `https://dhanisproduction.vercel.app/`
+- **Portal Internal (Owner / Admin / Staff):** `https://dhanisproduction.vercel.app/admin/`
+- **Health Check API:** `https://dhanisproduction.vercel.app/api/v1/health`
+- **Repositori GitHub Publik (`origin`):** `https://github.com/izzulfata052-ui/dhanisproduction` (lisensi MIT, auto-deploy aktif dari branch `main`).
 
 ## Environment Variables Vercel
 
@@ -35,8 +35,8 @@ Jangan pernah meng-commit `.env`, `.env.local`, atau menaruh kredensial ke repos
 ## Verifikasi Setelah Push
 
 ```bash
-curl -I https://dhanis-pro.vercel.app/
-curl -I https://dhanis-pro.vercel.app/admin/
-curl https://dhanis-pro.vercel.app/api/v1/health
-curl -I https://dhanis-pro.vercel.app/api/index.php
+curl -I https://dhanisproduction.vercel.app/
+curl -I https://dhanisproduction.vercel.app/admin/
+curl https://dhanisproduction.vercel.app/api/v1/health
+curl -I https://dhanisproduction.vercel.app/api/index.php
 ```

@@ -20,7 +20,7 @@ function ensureResHelpers(res) {
 export default async function handler(req, res) {
   ensureResHelpers(res);
   const method = String(req.method || 'GET').toUpperCase();
-  const parsedUrl = new URL(req.url || '/', 'https://dhanis-pro.vercel.app');
+  const parsedUrl = new URL(req.url || '/', 'https://dhanisproduction.vercel.app');
   const sp = parsedUrl.searchParams;
 
   let route = String(sp.get('route') || '').trim();

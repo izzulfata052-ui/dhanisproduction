@@ -1,6 +1,6 @@
-# Panduan Persiapan Deploy Server Produksi Dhanis Pro (`https://www.soundsystemjogja.id/`)
+# Panduan Persiapan Deploy Server Produksi Dhanis Pro (`https://dhanisproduction.vercel.app/`)
 
-Dokumen ini berisi langkah terstruktur untuk memindahkan **Dhanis Pro** dari lingkungan pengembangan lokal XAMPP ke server produksi HTTPS pada domain `https://www.soundsystemjogja.id/`.
+Dokumen ini berisi langkah terstruktur untuk memindahkan **Dhanis Pro** dari lingkungan pengembangan lokal XAMPP ke server produksi HTTPS pada domain `https://dhanisproduction.vercel.app/`.
 
 ---
 
@@ -9,7 +9,7 @@ Dokumen ini berisi langkah terstruktur untuk memindahkan **Dhanis Pro** dari lin
 - **Web Server:** Apache `2.4+` dengan modul `mod_rewrite`, `mod_headers`, dan `mod_deflate` aktif (`AllowOverride All` pada VirtualHost/DocumentRoot). *(Catatan: bila memakai Nginx, konversi aturan `.htaccess` di bagian routing `/api/v1/*` dan blokir folder sensitif ke `location` Nginx).*
 - **PHP Runtime:** PHP `8.2+` dengan ekstensi `pdo_mysql`, `mysqli`, `curl`, `openssl`, `mbstring`, `fileinfo`, `intl`, `gd`, `zip`, `json`.
 - **Database:** MariaDB `10.4+` / MySQL `8.0+` (`utf8mb4` / `utf8mb4_unicode_ci`).
-- **SSL/TLS & Domain:** Sertifikat HTTPS aktif (Let's Encrypt / Cloudflare SSL Full Strict) untuk `soundsystemjogja.id` dan `www.soundsystemjogja.id`.
+- **SSL/TLS & Domain:** Sertifikat HTTPS aktif (Let's Encrypt / Cloudflare SSL Full Strict) untuk `dhanisproduction.vercel.app`.
 
 ---
 
@@ -27,7 +27,7 @@ Hasil bundle akan dibuat di `dist/dhanis-pro-production-<timestamp>.zip` beserta
 
 ## 3. Unggah File & Konfigurasi Izin di Server
 
-1. Ekstrak isi `dhanis-pro-production-<timestamp>.zip` ke DocumentRoot domain (`public_html` atau `/var/www/soundsystemjogja.id`).
+1. Ekstrak isi `dhanis-pro-production-<timestamp>.zip` ke DocumentRoot domain (`public_html` atau `/var/www/dhanisproduction.vercel.app`).
 2. Pastikan direktori upload bukti pembayaran dapat ditulis oleh proses PHP/web server dan terisolasi dari eksekusi HTTP langsung:
    ```bash
    mkdir -p storage/uploads/payments logs backups
@@ -80,10 +80,10 @@ File `.htaccess` di root proyek sudah menyiapkan aturan otomatis:
 
 ---
 
-## 6. Checklist Verifikasi Pasca-Deploy (`https://www.soundsystemjogja.id/`)
+## 6. Checklist Verifikasi Pasca-Deploy (`https://dhanisproduction.vercel.app/`)
 
-1. Buka `https://www.soundsystemjogja.id/api/v1/health` -> pastikan HTTP `200`, `"status": "ok"`, `"ai_llm_configured": true`.
-2. Buka `http://www.soundsystemjogja.id/` -> pastikan otomatis redirect `301` ke `https://www.soundsystemjogja.id/`.
-3. Buka `https://www.soundsystemjogja.id/.env`, `.../storage/`, dan `.../api/operations_service.php` -> pastikan seluruhnya mengembalikan **HTTP `403 Forbidden`**.
+1. Buka `https://dhanisproduction.vercel.app/api/v1/health` -> pastikan HTTP `200`, `"status": "ok"`, `"ai_llm_configured": true`.
+2. Buka `http://dhanisproduction.vercel.app/` -> pastikan otomatis redirect `301` ke `https://dhanisproduction.vercel.app/`.
+3. Buka `https://dhanisproduction.vercel.app/.env`, `.../storage/`, dan `.../api/operations_service.php` -> pastikan seluruhnya mengembalikan **HTTP `403 Forbidden`**.
 4. Login sebagai `owner` dan `admin` -> pastikan cookie `DHANIS_SESSID` berstatus `Secure` + `HttpOnly`, lalu uji streaming `Dhanis AI` (`POST /api/v1/ai/stream`) dan pengajuan booking + upload bukti bayar.
 5. Jadwalkan backup harian MariaDB via `cron` (`mysqldump --single-transaction dhanis_pro | gzip > backups/dhanis_pro_$(date +%F).sql.gz`) dengan retensi terkelola di luar DocumentRoot publik.

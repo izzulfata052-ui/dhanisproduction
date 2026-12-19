@@ -3,7 +3,7 @@ import { jsonOk, jsonErr, readJsonBody, readSession } from './auth.mjs';
 
 export const COMPANY_CONTEXT = {
   name: 'Dhanis Production (Dhanis Pro)',
-  website: 'https://www.soundsystemjogja.id/',
+  website: 'https://dhanisproduction.vercel.app/',
   address: 'Jl. Diponegoro No.12, Babadan, Bantul, Kec. Bantul, Kabupaten Bantul, DIY 55711',
   whatsapp: '+62 856-4276-0440',
   whatsappDigits: '6285642760440',

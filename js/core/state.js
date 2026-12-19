@@ -96,7 +96,7 @@ export const state = {
     {
       sender: 'ai',
       text: 'Halo, saya asisten konsultasi Dhanis Production. Silakan ceritakan jenis acara, perkiraan tamu, lokasi (indoor atau outdoor), dan tanggalnya supaya saya bantu pilihkan set perlengkapan yang sesuai.',
-      sources: [{ id: 'KB-PROFILE', title: 'Profil Layanan soundsystemjogja.id' }],
+      sources: [{ id: 'KB-PROFILE', title: 'Profil Layanan dhanisproduction.vercel.app' }],
       recommendations: [],
       escalate: false,
       draftContext: null

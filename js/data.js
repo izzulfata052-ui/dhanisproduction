@@ -1,4 +1,4 @@
-// Data publik terverifikasi Dhanis Production (https://www.soundsystemjogja.id/).
+// Data publik terverifikasi Dhanis Production (https://dhanisproduction.vercel.app/).
 
 export const COMPANY_INFO = {
   brandName: 'Dhanis Production',
@@ -6,7 +6,7 @@ export const COMPANY_INFO = {
   logo: './assets/images/logo/dhanis-production-logo.png',
   sinceYear: 2017,
   instagramFollowers: '4.922+',
-  website: 'https://www.soundsystemjogja.id/',
+  website: 'https://dhanisproduction.vercel.app/',
   phone: '(+62) 856-4276-0440',
   whatsapp: '6285642760440',
   whatsappUrl: 'https://wa.me/6285642760440?text=Halo+Dhanis+Production%2C+saya+ingin+bertanya+seputar+sewa+sound+system+dan+perlengkapan+event.',
@@ -793,7 +793,7 @@ export const INITIAL_EQUIPMENT = [
 export const VERIFIED_FAQS = [
   {
     id: 'FAQ-01',
-    q: 'Area layanan soundsystemjogja.id mencakup mana saja?',
+    q: 'Area layanan dhanisproduction.vercel.app mencakup mana saja?',
     a: 'Seluruh wilayah Daerah Istimewa Yogyakarta (Kota Jogja, Sleman, Bantul, Kulon Progo, Gunungkidul) hingga Jawa Tengah sekitar seperti Klaten, Magelang, Purworejo, dan Solo.'
   },
   {
@@ -839,7 +839,7 @@ export const INTERNAL_SOPS = [
 export const LEGAL_DOCS = {
   terms: {
     title: 'Syarat & Ketentuan Sewa Dhanis Production',
-    updated: 'Berlaku untuk pemesanan melalui Dhanis Pro (soundsystemjogja.id)',
+    updated: 'Berlaku untuk pemesanan melalui Dhanis Pro (dhanisproduction.vercel.app)',
     sections: [
       {
         heading: '1. Penawaran Harga & Penguncian Jadwal',

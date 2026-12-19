@@ -1,10 +1,10 @@
-# Dhanis Pro (Dhanis Production / soundsystemjogja.id)
+# Dhanis Pro (Dhanis Production / dhanisproduction.vercel.app)
 
-Platform web manajemen penyewaan perlengkapan event dan konsultan **Dhanis AI Agent** untuk mitra **Dhanis Production** (`https://www.soundsystemjogja.id/`), disusun untuk proyek **Mobile Computing Kelompok 6 (`ngargon nyuukk`)**.
+Platform web manajemen penyewaan perlengkapan event dan konsultan **Dhanis AI Agent** untuk mitra **Dhanis Production** (`https://dhanisproduction.vercel.app/`), disusun untuk proyek **Mobile Computing Kelompok 6 (`ngargon nyuukk`)**.
 
 ## Ringkasan Arsitektur Saat Ini
 
-- **Frontend Aktif:** Responsive Mobile-First Web App (Vanilla ES Modules, HTML5, CSS3, PWA Service Worker) dengan aset visual terverifikasi dari `soundsystemjogja.id`, modul katalog, portofolio, Google Maps Bantul, ulasan klien, serta simulasi 4 peran (`Customer`, `Admin`, `Staff`, `Owner`) dan Dhanis AI Agent.
+- **Frontend Aktif:** Responsive Mobile-First Web App (Vanilla ES Modules, HTML5, CSS3, PWA Service Worker) dengan aset visual terverifikasi Dhanis Production, modul katalog, portofolio, Google Maps Bantul, ulasan klien, serta simulasi 4 peran (`Customer`, `Admin`, `Staff`, `Owner`) dan Dhanis AI Agent.
 - **Backend REST API & Database Aktif (XAMPP):** PHP `8.2.12` pada Apache `2.4.58` (`api/bootstrap.php`, `api/index.php`) terhubung via PDO ke MariaDB `10.4.32` (`dhanis_pro`, 19 tabel InnoDB, `utf8mb4_unicode_ci`) dengan endpoint aktif `/api/v1/health`, `/api/v1/categories`, `/api/v1/products`, `/api/v1/inventory/availability`, dan `/api/v1/bookings`.
 
 ## Mulai Cepat (Quickstart Lokal)

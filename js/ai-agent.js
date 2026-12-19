@@ -78,7 +78,7 @@ export function runCustomerAgent(rawInput, state) {
       reply:
         'Informasi tersebut belum tersedia karena layanan tersebut berada di luar cakupan Dhanis Production. Kami fokus pada penyewaan Sound System, Mixer Digital, Mikrofon Wireless, Stage Lighting, LED Screen Videotron, Alat Musik/Backline, Rigging Panggung, dan Genset Silent beserta kru teknis.',
       recommendations: [],
-      sources: [{ id: 'KB-PROFILE', title: 'Profil Resmi Dhanis Production (soundsystemjogja.id)' }],
+      sources: [{ id: 'KB-PROFILE', title: 'Profil Resmi Dhanis Production (dhanisproduction.vercel.app)' }],
       escalate: true,
       draftContext: null
     };
@@ -184,7 +184,7 @@ export function runCustomerAgent(rawInput, state) {
       recommendations,
       sources: [
         { id: 'KB-CATALOG', title: 'Katalog Peralatan Dhanis Production' },
-        { id: 'KB-BLOG-01', title: 'Panduan Memilih Sound System & Daya Genset (soundsystemjogja.id)' },
+        { id: 'KB-BLOG-01', title: 'Panduan Memilih Sound System & Daya Genset (dhanisproduction.vercel.app)' },
         ...(paymentNote ? [{ id: 'FAQ-06', title: 'FAQ Resmi #6: Alur Pembayaran & DP' }] : [])
       ],
       escalate: true,
