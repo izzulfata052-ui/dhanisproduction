@@ -24,7 +24,8 @@ Perubahan domain dari `www.soundsystemjogja.id` dan `dhanis-pro.vercel.app` menj
 - Fallback URL API: `api/v1.mjs`.
 - Konfigurasi dan dokumentasi: `.env.example`, `.env.production.example`, `.env` lokal (tidak di-commit), `README.md`, `AGENTS.md`, `PRODUCT.md`, `DEPLOYMENT-VERCEL.md`, `DEPLOYMENT-PRODUCTION.md`.
 - Test: assertion sitemap di `tests/csp-and-assets.mjs`.
-- Service Worker: `CACHE_NAME` di `sw.js` dinaikkan ke `dhanis-pro-shell-v54`.
+- Tampilan footer: tautan `llms.txt` dan tautan domain di footer dihapus dari `index.html`. File `llms.txt`, tag `<link rel="alternate" href="./llms.txt">` di `<head>`, dan handle Instagram `@soundsystemjogja.id` tetap dipertahankan.
+- Service Worker: `CACHE_NAME` di `sw.js` dinaikkan ke `dhanis-pro-shell-v55`.
 - Vercel lokal link: `.vercel/project.json` (tidak di-commit) sudah memakai `projectName: dhanisproduction`.
 
 ## 3. Referensi Lama yang Sengaja Dipertahankan
@@ -47,7 +48,8 @@ powershell -ExecutionPolicy Bypass -File tests\run-all.ps1
 
 ## 5. Status Git dan Langkah Berikutnya
 
-- Pada saat catatan ini dibuat, perubahan kode belum di-commit dan belum di-push ke GitHub. Jalankan `git status` dan `git diff` terlebih dahulu.
-- Karena Vercel auto-deploy dari branch `main`, metadata halaman live baru akan memakai domain baru setelah perubahan di-commit dan di-push (atau di-deploy ulang dengan persetujuan pengguna).
+- Perubahan domain dan pembersihan footer sudah di-commit ke branch `main` (commit `89b967a`) dan di-push ke `origin` (`izzulfata052-ui/dhanisproduction`).
+- Vercel auto-deploy dari branch `main` sudah berjalan dan halaman live `https://dhanisproduction.vercel.app/` sudah memuat canonical domain baru, tanpa tautan `llms.txt` maupun tautan domain lama di footer; `llms.txt` tetap aktif di `/llms.txt` dan tag `<link rel="alternate">` tetap ada di `<head>`.
+- Sebelum mengubah apa pun, tetap jalankan `git status` dan `git diff` terlebih dahulu.
 - Jangan pernah menulis kredensial, token Vercel, `.env`, atau `GEMINI_API_KEY` ke dokumen maupun Git.
 - Jika pengguna meminta perubahan domain lagi, perbarui file aplikasi, dokumentasi, test, dan state Vercel sekaligus. Ingat bahwa rename project Vercel tidak otomatis menghapus domain `.vercel.app` lama.
