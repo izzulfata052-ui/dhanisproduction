@@ -68,6 +68,7 @@ dhanis-pro-prototype/
 
 ## Dokumentasi Terkait
 
+- [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md) - Ekspektasi perilaku dan cara melaporkan pelanggaran kode etik.
 - [CONTRIBUTING.md](./CONTRIBUTING.md) - Panduan setup lokal, alur kontribusi, standar perubahan, dan pengujian.
 - [SECURITY.md](./SECURITY.md) - Cara melaporkan kerentanan secara privat dan panduan pengujian yang bertanggung jawab.
 - [LOCAL-ENVIRONMENT.md](./LOCAL-ENVIRONMENT.md) - Laporan audit sistem, keputusan arsitektur, konfigurasi Apache/PHP/MariaDB, dan info akses lokal.

@@ -2,6 +2,8 @@
 
 Terima kasih telah membantu mengembangkan Dhanis Pro. Panduan ini menjelaskan cara menyiapkan lingkungan, membuat perubahan, dan mengirim kontribusi secara aman.
 
+Semua kontributor diharapkan mengikuti [Kode Etik](./CODE_OF_CONDUCT.md).
+
 ## Sebelum Memulai
 
 - Baca `AGENTS.md`, `HANDOFF.md`, `PRODUCT.md`, dan `DESIGN.md`.
@@ -113,3 +115,7 @@ Kontributor bertanggung jawab memastikan perubahan dapat ditinjau, tidak berisi 
 ## Melaporkan Masalah Keamanan
 
 Jangan melaporkan kerentanan melalui issue atau Pull Request publik. Ikuti petunjuk pelaporan privat di [SECURITY.md](./SECURITY.md).
+
+## Melaporkan Pelanggaran Kode Etik
+
+Untuk melaporkan perilaku yang tidak dapat diterima, kirim laporan privat sesuai petunjuk di [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md).
