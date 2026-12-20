@@ -68,6 +68,7 @@ dhanis-pro-prototype/
 
 ## Dokumentasi Terkait
 
+- [CONTRIBUTING.md](./CONTRIBUTING.md) - Panduan setup lokal, alur kontribusi, standar perubahan, dan pengujian.
 - [LOCAL-ENVIRONMENT.md](./LOCAL-ENVIRONMENT.md) - Laporan audit sistem, keputusan arsitektur, konfigurasi Apache/PHP/MariaDB, dan info akses lokal.
 - [DEVELOPMENT-GUIDE.md](./DEVELOPMENT-GUIDE.md) - Alur kerja harian Google Antigravity + XAMPP, manajemen dependensi, dan Git.
 - [ENVIRONMENT-CHECKLIST.md](./ENVIRONMENT-CHECKLIST.md) - Daftar uji verifikasi dan panduan troubleshooting.
