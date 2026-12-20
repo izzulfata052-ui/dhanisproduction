@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Pelaporan keamanan privat
+    url: https://github.com/izzulfata052-ui/dhanisproduction/blob/main/SECURITY.md
+    about: Jangan laporkan kerentanan melalui issue publik.
+  - name: Panduan kontribusi
+    url: https://github.com/izzulfata052-ui/dhanisproduction/blob/main/CONTRIBUTING.md
+    about: Baca panduan sebelum mengirim Pull Request.

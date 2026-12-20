@@ -17,6 +17,8 @@ Dokumen ini adalah catatan serah terima untuk AI Agent berikutnya (Antigravity, 
 
 ## 2. Perubahan yang Sudah Dilakukan
 
+Dokumentasi kontribusi dan tata kelola repository kini mencakup `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, dan `ASSET-LICENSES.md`. GitHub Actions menjalankan pemeriksaan sintaks JavaScript/PHP dan CodeQL untuk JavaScript serta workflow Actions; Dependabot memeriksa dependency npm dan GitHub Actions.
+
 Perubahan domain dari `www.soundsystemjogja.id` dan `dhanis-pro.vercel.app` menjadi `dhanisproduction.vercel.app` sudah diterapkan pada:
 
 - Metadata dan SEO: `index.html`, `sitemap.xml`, `robots.txt`, `llms.txt`.
@@ -37,19 +39,20 @@ Jangan mengganti teks berikut hanya karena masih mengandung `soundsystemjogja.id
 
 ## 4. Verifikasi
 
-- Suite penuh sudah dijalankan pada 2026-12-20 dan lulus semua:
+- Suite penuh terakhir dilaporkan lulus pada 2026-12-20 sebelum perubahan dokumentasi dan workflow governance:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tests\run-all.ps1
 ```
 
-- Setelah mengubah kode atau konfigurasi, jalankan ulang perintah tersebut.
+- Suite ini memerlukan lingkungan Windows + XAMPP + MariaDB. GitHub Actions menjalankan pemeriksaan sintaks PHP/JavaScript dan CodeQL, bukan E2E MariaDB. Jalankan ulang suite lokal setelah perubahan kode atau konfigurasi aplikasi.
 - Jika mengubah `styles/*.css`, `js/theme-init.js`, atau `js/app.js`, ikuti aturan cache busting di `AGENTS.md`: bump query string `?v=` di `index.html`, `404.html`, dan `sw.js`, serta bump `CACHE_NAME` di `sw.js`.
 
-## 5. Status Git dan Langkah Berikutnya
+## 5. Status Repository dan Langkah Berikutnya
 
-- Perubahan domain dan pembersihan footer sudah di-commit ke branch `main` (commit `89b967a`) dan di-push ke `origin` (`izzulfata052-ui/dhanisproduction`).
+- Branch `main` adalah sumber deploy Vercel dan memuat perubahan domain, pembersihan footer, serta dokumentasi kontribusi dan pemeriksaan otomatis.
 - Vercel auto-deploy dari branch `main` sudah berjalan dan halaman live `https://dhanisproduction.vercel.app/` sudah memuat canonical domain baru, tanpa tautan `llms.txt` maupun tautan domain lama di footer; `llms.txt` tetap aktif di `/llms.txt` dan tag `<link rel="alternate">` tetap ada di `<head>`.
 - Sebelum mengubah apa pun, tetap jalankan `git status` dan `git diff` terlebih dahulu.
 - Jangan pernah menulis kredensial, token Vercel, `.env`, atau `GEMINI_API_KEY` ke dokumen maupun Git.
 - Jika pengguna meminta perubahan domain lagi, perbarui file aplikasi, dokumentasi, test, dan state Vercel sekaligus. Ingat bahwa rename project Vercel tidak otomatis menghapus domain `.vercel.app` lama.
+- Tinjau status Required checks pada perlindungan branch `main` di GitHub setelah workflow CI berhasil berjalan. Aktifkan aturan PR dan status check sesuai alur tim; perubahan pengaturan ini memerlukan akses administrator repository.

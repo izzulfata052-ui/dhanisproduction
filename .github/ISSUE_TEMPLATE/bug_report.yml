@@ -1,0 +1,44 @@
+name: Laporan bug
+description: Laporkan masalah yang dapat direproduksi di Dhanis Pro.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Jangan sertakan password, token, data pelanggan, atau informasi sensitif.
+        Untuk kerentanan keamanan, ikuti kanal privat di SECURITY.md, bukan issue publik.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Ringkasan masalah
+      description: Apa yang terjadi?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Langkah untuk mereproduksi
+      description: Tulis langkah sekecil mungkin agar masalah dapat diulang.
+      placeholder: |
+        1. Buka ...
+        2. Pilih ...
+        3. Amati ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Hasil yang diharapkan
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Hasil yang terjadi
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Lingkungan
+      description: Browser, OS, atau commit yang relevan.

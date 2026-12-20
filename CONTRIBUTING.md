@@ -49,11 +49,13 @@ Lihat `DEVELOPMENT-GUIDE.md` untuk alur kerja harian lengkap.
    Contoh nama branch: `fix/booking-validation`, `docs/contributing-guide`, atau `feature/catalog-filter`.
 
 2. Buat perubahan kecil yang dapat ditinjau.
-3. Jalankan verifikasi penuh:
+3. GitHub Actions menjalankan pemeriksaan sintaks PHP/JavaScript dan analisis CodeQL pada Pull Request. Jalankan suite integrasi penuh secara lokal bila lingkungan Windows + XAMPP + MariaDB tersedia:
 
    ```powershell
    powershell -ExecutionPolicy Bypass -File tests\run-all.ps1
    ```
+
+   Suite integrasi memerlukan Apache, MariaDB, akun uji lokal, dan path XAMPP yang dikonfigurasi. Pemeriksaan CI tidak menggantikan pengujian integrasi tersebut.
 
 4. Periksa diff dan pastikan tidak ada file rahasia atau hasil build yang tidak sengaja ikut berubah:
 
@@ -88,6 +90,7 @@ Lihat `DEVELOPMENT-GUIDE.md` untuk alur kerja harian lengkap.
 - Gunakan Bahasa Indonesia yang jelas dan tidak berlebihan.
 - Jangan menyimpan kredensial, nama internal rahasia, atau data produksi sensitif.
 - Sinkronkan perubahan domain, konfigurasi, deployment, atau prosedur lintas README dan dokumen terkait.
+- Catat asal, pemegang hak, lisensi, dan atribusi semua aset baru di [ASSET-LICENSES.md](./ASSET-LICENSES.md).
 
 ## Pengujian dan Kualitas
 

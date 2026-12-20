@@ -2,15 +2,16 @@
 
 Platform web manajemen penyewaan perlengkapan event dan konsultan **Dhanis AI Agent** untuk mitra **Dhanis Production** (`https://dhanisproduction.vercel.app/`), disusun untuk proyek **Mobile Computing Kelompok 6 (`ngargon nyuukk`)**.
 
-## Ringkasan Arsitektur Saat Ini
+## Ringkasan Arsitektur
 
-- **Frontend Aktif:** Responsive Mobile-First Web App (Vanilla ES Modules, HTML5, CSS3, PWA Service Worker) dengan aset visual terverifikasi Dhanis Production, modul katalog, portofolio, Google Maps Bantul, ulasan klien, serta simulasi 4 peran (`Customer`, `Admin`, `Staff`, `Owner`) dan Dhanis AI Agent.
-- **Backend REST API & Database Aktif (XAMPP):** PHP `8.2.12` pada Apache `2.4.58` (`api/bootstrap.php`, `api/index.php`) terhubung via PDO ke MariaDB `10.4.32` (`dhanis_pro`, 19 tabel InnoDB, `utf8mb4_unicode_ci`) dengan endpoint aktif `/api/v1/health`, `/api/v1/categories`, `/api/v1/products`, `/api/v1/inventory/availability`, dan `/api/v1/bookings`.
+- **Frontend Aktif:** Responsive Mobile-First Web App (Vanilla ES Modules, HTML5, CSS3, PWA Service Worker) dengan aset visual proyek Dhanis Production, modul katalog, portofolio, Google Maps Bantul, ulasan klien, serta simulasi 4 peran (`Customer`, `Admin`, `Staff`, `Owner`) dan Dhanis AI Agent.
+- **Backend REST API:** PHP 8.2 pada Apache dengan PDO dan MariaDB. Skema yang tersimpan di `database/schema.sql` mendefinisikan 20 tabel; jumlah tabel pada instalasi lokal dapat berbeda jika migrasi belum diterapkan.
+- **Otomasi:** GitHub Actions menjalankan pemeriksaan sintaks JavaScript dan PHP serta analisis CodeQL untuk JavaScript dan workflow Actions.
 
 ## Mulai Cepat (Quickstart Lokal)
 
-1. **Buka Workspace di Google Antigravity:**
-   Buka direktori `C:\Users\Acer\.gemini\antigravity\scratch\dhanis-pro-prototype` sebagai project root. Aturan workspace tersedia otomatis di `.agents/rules/dhanis-pro-environment.md`.
+1. **Siapkan workspace:**
+   Clone repository ini, lalu buka direktori root repository di editor pilihan Anda. Aturan workspace tersedia di `.agents/rules/dhanis-pro-environment.md`.
 2. **Akses Aplikasi Full-Stack (Apache + PHP API + MariaDB):**
    Pastikan Apache & MySQL berjalan di XAMPP (`C:\xampp\xampp-control.exe`), lalu buka:
    - Aplikasi Dhanis Pro: `http://localhost/dhanis-pro/`
@@ -26,41 +27,41 @@ Platform web manajemen penyewaan perlengkapan event dan konsultan **Dhanis AI Ag
    powershell -ExecutionPolicy Bypass -File .\scripts\start-project.ps1
    ```
    Buka `http://127.0.0.1:4173/` (gunakan `.\scripts\stop-project.ps1` untuk menghentikan).
-5. **Keamanan `.env`:** File `.env` lokal sudah dibuat dari `.env.example` dan diblokir dari Git (`.gitignore`) maupun HTTP Apache (`.htaccess` 403). Jangan pernah menaruh password produksi atau `AI_API_KEY` di repository Git maupun kode frontend.
+5. **Siapkan konfigurasi lokal:** Salin `.env.example` menjadi `.env` dan isi hanya dengan kredensial lokal. File `.env` diabaikan Git dan diblokir dari HTTP Apache. Jangan pernah menaruh password produksi atau `AI_API_KEY` di repository Git maupun kode frontend.
 
 ## Struktur Direktori Utama
 
 ```text
-dhanis-pro-prototype/
+dhanisproduction/
 ├── .agents/
 │   └── rules/
 │       └── dhanis-pro-environment.md
+├── .github/
+│   ├── ISSUE_TEMPLATE/
+│   └── workflows/
 ├── .env.example
 ├── .gitignore
-├── index.html
-├── manifest.webmanifest
-├── sw.js
+├── admin/
+├── api/
 ├── assets/
-│   └── images/ (logo, hero, hq, blog, portfolio, brands, reviews)
-├── styles/
-│   ├── tokens.css
-│   └── components.css
-├── js/
-│   ├── data.js
-│   ├── ai-agent.js
-│   └── app.js
-├── scripts/
-│   ├── check-environment.ps1
-│   ├── test-database.ps1
-│   ├── start-project.ps1
-│   ├── stop-project.ps1
-│   └── environment-report.ps1
+│   ├── fonts/
+│   └── images/
+├── database/
 ├── docs/
-│   └── ENVIRONMENT/
-│       └── APACHE-XAMPP-CHANGES-PENDING-APPROVAL.md
-├── anti-slop/
-│   └── audit-001-2026-12-02.md
-├── README.md
+├── index.html
+├── js/
+├── manifest.webmanifest
+├── scripts/
+├── styles/
+├── sw.js
+├── tests/
+├── package.json
+├── package-lock.json
+├── LICENSE
+├── CONTRIBUTING.md
+├── CODE_OF_CONDUCT.md
+├── SECURITY.md
+├── ASSET-LICENSES.md
 ├── LOCAL-ENVIRONMENT.md
 ├── DEVELOPMENT-GUIDE.md
 └── ENVIRONMENT-CHECKLIST.md
@@ -71,7 +72,10 @@ dhanis-pro-prototype/
 - [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md) - Ekspektasi perilaku dan cara melaporkan pelanggaran kode etik.
 - [CONTRIBUTING.md](./CONTRIBUTING.md) - Panduan setup lokal, alur kontribusi, standar perubahan, dan pengujian.
 - [SECURITY.md](./SECURITY.md) - Cara melaporkan kerentanan secara privat dan panduan pengujian yang bertanggung jawab.
-- [LOCAL-ENVIRONMENT.md](./LOCAL-ENVIRONMENT.md) - Laporan audit sistem, keputusan arsitektur, konfigurasi Apache/PHP/MariaDB, dan info akses lokal.
+- [ASSET-LICENSES.md](./ASSET-LICENSES.md) - Inventaris sumber dan ketentuan lisensi aset visual/font.
+- [LICENSE](./LICENSE) - Lisensi MIT untuk perangkat lunak proyek; materi pihak ketiga tetap tunduk pada lisensi masing-masing.
+- [LOCAL-ENVIRONMENT.md](./LOCAL-ENVIRONMENT.md) - Snapshot lingkungan lokal Windows/XAMPP terakhir diverifikasi, bukan jaminan keadaan terkini.
 - [DEVELOPMENT-GUIDE.md](./DEVELOPMENT-GUIDE.md) - Alur kerja harian Google Antigravity + XAMPP, manajemen dependensi, dan Git.
 - [ENVIRONMENT-CHECKLIST.md](./ENVIRONMENT-CHECKLIST.md) - Daftar uji verifikasi dan panduan troubleshooting.
+- [HANDOFF.md](./HANDOFF.md) - Catatan status domain, deployment, dan verifikasi terakhir.
 - [docs/ENVIRONMENT/APACHE-XAMPP-CHANGES-PENDING-APPROVAL.md](./docs/ENVIRONMENT/APACHE-XAMPP-CHANGES-PENDING-APPROVAL.md) - Rincian perubahan sistem/XAMPP yang menunggu persetujuan pengguna.

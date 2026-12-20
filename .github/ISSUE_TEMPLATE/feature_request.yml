@@ -1,0 +1,27 @@
+name: Usulan fitur
+description: Ajukan peningkatan yang sesuai dengan kebutuhan pengguna proyek.
+title: "[Usulan]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Jangan sertakan password, token, data pelanggan, atau informasi sensitif.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Masalah atau kebutuhan
+      description: Siapa yang mengalami masalah dan apa dampaknya?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Usulan solusi
+      description: Jelaskan perubahan yang diinginkan tanpa mengunci implementasi.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatif yang dipertimbangkan
+      description: Opsional.

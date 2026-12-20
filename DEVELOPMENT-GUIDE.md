@@ -6,12 +6,11 @@ Panduan ini menjelaskan alur kerja standar tim Kelompok 6 saat mengembangkan **D
 
 ## 1. Membuka Proyek di Google Antigravity
 
-1. Buka **Google Antigravity IDE / Antigravity 2.0**.
-2. Pilih **Open Folder / Add Project** dan arahkan ke:
-   `C:\Users\Acer\.gemini\antigravity\scratch\dhanis-pro-prototype`
+1. Clone repository `izzulfata052-ui/dhanisproduction` atau perbarui checkout yang sudah ada.
+2. Buka direktori root repository di Google Antigravity atau editor pilihan Anda.
 3. Konfirmasi **Workspace Trust** hanya untuk folder proyek ini (jangan memberi akses tidak terbatas ke direktori pribadi di luar workspace).
-4. Pastikan kebijakan eksekusi AI Agent menggunakan mode aman yang meminta konfirmasi untuk perintah terminal sensitif (`request-review`), bukan mode tanpa batas.
-5. Antigravity otomatis membaca aturan kerja proyek di `.agents/rules/dhanis-pro-environment.md`.
+4. Pastikan kebijakan eksekusi AI Agent meminta konfirmasi untuk perintah terminal sensitif.
+5. Aturan workspace tersedia di `.agents/rules/dhanis-pro-environment.md`.
 
 ---
 
@@ -47,10 +46,6 @@ Panduan ini menjelaskan alur kerja standar tim Kelompok 6 saat mengembangkan **D
 
 1. Salin `.env.example` menjadi `.env`:
    ```powershell
-   Copy-Item .\env.example .env # atau Copy-Item .\.env.example .\.env
-   ```
-   Perintah tepat:
-   ```powershell
    Copy-Item .\.env.example .\.env
    ```
 2. Isi variabel lokal di `.env` (`DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_DATABASE=dhanis_pro`, kredensial DB lokal, dan `AI_API_KEY` server-side bila backend AI sudah aktif).
@@ -60,7 +55,7 @@ Panduan ini menjelaskan alur kerja standar tim Kelompok 6 saat mengembangkan **D
 
 ## 4. Manajemen Dependensi & Version Control (Git)
 
-- **Git:** Sebelum melakukan commit pertama, atur identitas Git developer terlebih dahulu (`git config --global user.name` dan `git config --global user.email`), lalu jalankan `git init` di root proyek setelah disetujui.
-- **PHP (Bila backend memakai Laravel/PHP + Composer):** Setelah Composer terpasang, gunakan `composer install` mengikuti `composer.lock` (hindari `composer update` otomatis tanpa tinjauan).
-- **Node.js (Bila frontend ditingkatkan ke Vite/npm):** Gunakan `npm ci` mengikuti `package-lock.json`.
-- **Python (Bila backend AI memakai FastAPI/Uvicorn):** Buat virtual environment lokal proyek (`python -m venv .venv`) dan aktifkan sebelum `pip install -r requirements.txt` agar package global tetap bersih.
+- Repository ini sudah menggunakan Git; jangan jalankan `git init` pada checkout yang sudah ada.
+- Gunakan `npm ci` untuk memasang dependency Node.js sesuai `package-lock.json`. Frontend tidak memerlukan build step.
+- Buat branch kerja dari `main`, tinjau `git diff`, lalu kirim Pull Request sesuai [CONTRIBUTING.md](./CONTRIBUTING.md).
+- Pemeriksaan sintaks dan CodeQL berjalan otomatis melalui GitHub Actions. Suite integrasi lokal memerlukan XAMPP dan MariaDB; lihat `tests/run-all.ps1`.
