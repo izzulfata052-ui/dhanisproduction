@@ -574,6 +574,11 @@ function bindViewEvents() {
       setFieldError(err, 'Lengkapi Nama dan Lokasi Venue pada Langkah 1 sebelum mengirim.');
       return;
     }
+    const privacyConsent = document.getElementById('req-privacy-consent');
+    if (!privacyConsent?.checked) {
+      setFieldError(err, 'Setujui Kebijakan Privasi dan Syarat & Ketentuan sebelum mengirim permintaan.');
+      return;
+    }
     const endDate = state.reqDraft.endDate && state.reqDraft.endDate >= state.reqDraft.startDate
       ? state.reqDraft.endDate
       : state.reqDraft.startDate;
@@ -614,6 +619,8 @@ function bindViewEvents() {
               power_watt: Number(state.reqDraft.powerWatt || 0),
               notes: state.reqDraft.notes,
               source: 'WebForm',
+              privacy_accepted: true,
+              terms_accepted: true,
               items: itemsToSend.map((it) => {
                 const eq = state.equipment.find((x) => x.id === it.equipmentId);
                 return {

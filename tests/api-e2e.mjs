@@ -111,6 +111,32 @@ async function main() {
     assert.equal(health.json.data.status, 'ok');
     assert.ok(health.json.data.published_products >= 9);
 
+    const privacyRequest = await pub.req('/privacy/data-request', {
+      method: 'POST',
+      body: {
+        full_name: 'QA Privacy Request',
+        email: 'qa-privacy@dhanispro.local',
+        request_type: 'access',
+        details: 'Permintaan QA untuk akses data.'
+      }
+    });
+    assert.equal(privacyRequest.status, 201);
+    assert.equal(privacyRequest.json.data.status, 'Pending');
+    runMysql("DELETE FROM data_requests WHERE email = 'qa-privacy@dhanispro.local';");
+
+    const missingConsent = await pub.req('/bookings', {
+      method: 'POST',
+      body: {
+        customer_name: 'QA Consent',
+        whatsapp: '081200009999',
+        event_type: 'Wedding',
+        start_date: bookingStart,
+        venue_address: 'Bantul'
+      }
+    });
+    assert.equal(missingConsent.status, 422);
+    assert.equal(missingConsent.json.error.code, 'CONSENT_REQUIRED');
+
     const unauthWs = await pub.req('/internal/workspace');
     assert.equal(unauthWs.status, 401, 'Unauthenticated internal workspace must return 401');
 
@@ -154,6 +180,8 @@ async function main() {
         power_watt: 3500,
         notes: 'Pengujian E2E otomatis multi-hari',
         source: 'WebForm',
+        privacy_accepted: true,
+        terms_accepted: true,
         items: [
           { equipment_id: 'SS-PS-10K', qty: 1, duration: 3 },
           { equipment_id: 'LT-BEAM-PAR', qty: 1, duration: 3 }
@@ -251,6 +279,8 @@ async function main() {
         event_name: 'QA Stock Conflict Check',
         start_date: bookingAvailabilityDate,
         end_date: bookingAvailabilityDate,
+        privacy_accepted: true,
+        terms_accepted: true,
         venue_address: 'Bantul',
         items: [{ equipment_id: 'LT-BEAM-PAR', qty: avAfter.json.data.available_units + 1, duration: 1 }]
       }

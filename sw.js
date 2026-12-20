@@ -1,8 +1,10 @@
-const CACHE_NAME = 'dhanis-pro-shell-v56';
+const CACHE_NAME = 'dhanis-pro-shell-v57';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './privacy.html',
+  './terms.html',
   './assets/fonts/familjen-grotesk-600.woff2',
   './assets/fonts/familjen-grotesk-700.woff2',
   './assets/fonts/source-sans-3-400.woff2',
@@ -12,6 +14,7 @@ const ASSETS = [
   './styles/components.css?v=20261215b',
   './js/theme-init.js?v=20261215b',
   './js/data.js',
+  './js/privacy.js',
   './js/ai-agent.js',
   './js/core/utils.js',
   './js/core/state.js',

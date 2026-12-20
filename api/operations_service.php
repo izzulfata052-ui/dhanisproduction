@@ -336,6 +336,22 @@ function ops_validate_and_store_proof(array $fileInfo): string {
     if (!isset($allowed[$mime])) {
         json_err('INVALID_PROOF_FILE', 'Format bukti pembayaran harus JPG, PNG, WebP, atau PDF yang valid.', 422, ['detected_mime' => $mime]);
     }
+    if (str_starts_with($mime, 'image/')) {
+        $imageSize = @getimagesize($tmpPath);
+        if (!is_array($imageSize) || (int)($imageSize[0] ?? 0) < 1 || (int)($imageSize[1] ?? 0) < 1) {
+            json_err('INVALID_IMAGE_CONTENT', 'Isi gambar bukti pembayaran tidak valid.', 422);
+        }
+        $width = (int)$imageSize[0];
+        $height = (int)$imageSize[1];
+        if ($width > 8000 || $height > 8000 || ($width * $height) > 40_000_000) {
+            json_err('IMAGE_TOO_LARGE', 'Resolusi bukti pembayaran terlalu besar.', 422);
+        }
+    } elseif ($mime === 'application/pdf') {
+        $head = file_get_contents($tmpPath, false, null, 0, 5);
+        if ($head !== '%PDF-') {
+            json_err('INVALID_PDF_CONTENT', 'Isi PDF bukti pembayaran tidak valid.', 422);
+        }
+    }
 
     $dir = ensure_storage_dir('uploads/payments');
     $safeName = uuidv4() . '.' . $allowed[$mime];
@@ -2099,6 +2115,47 @@ function ops_handle_owner_user_patch(PDO $pdo, string $userId): never {
     ]);
 }
 
+function ops_handle_owner_data_requests_list(PDO $pdo): never {
+    require_auth_roles(['owner', 'admin']);
+    $stmt = $pdo->query(
+        "SELECT id, request_type, full_name, email, details, status, requested_at, processed_at, resolution_note
+         FROM data_requests
+         ORDER BY requested_at DESC
+         LIMIT 200"
+    );
+    json_ok($stmt->fetchAll(), ['total' => $stmt->rowCount()]);
+}
+
+function ops_handle_owner_data_request_patch(PDO $pdo, string $requestId): never {
+    $actor = require_auth_roles(['owner', 'admin']);
+    verify_csrf_header();
+    $body = read_json_body(4096);
+    $status = strtolower(trim((string)($body['status'] ?? '')));
+    $note = mb_substr(trim((string)($body['resolutionNote'] ?? '')), 0, 500);
+    if (!in_array($status, ['pending', 'processing', 'completed', 'rejected'], true)) {
+        json_err('VALIDATION_ERROR', 'Status permintaan tidak valid.', 422);
+    }
+    $statusName = ucfirst($status);
+    $stmt = $pdo->prepare(
+        'UPDATE data_requests
+         SET status = :st, processed_at = CASE WHEN :st2 IN (\'Completed\', \'Rejected\') THEN NOW() ELSE processed_at END,
+             processed_by = :pb, resolution_note = :rn
+         WHERE id = :id'
+    );
+    $stmt->execute([
+        ':st' => $statusName,
+        ':st2' => $statusName,
+        ':pb' => $actor['id'],
+        ':rn' => $note ?: null,
+        ':id' => $requestId,
+    ]);
+    if ($stmt->rowCount() === 0) {
+        json_err('DATA_REQUEST_NOT_FOUND', 'Permintaan data tidak ditemukan.', 404);
+    }
+    write_audit_log($pdo, $actor, 'UPDATE_DATA_REQUEST', 'data_requests', $requestId, null, ['status' => $statusName]);
+    json_ok(['id' => $requestId, 'status' => $statusName, 'resolutionNote' => $note ?: null]);
+}
+
 function ops_handle_owner_audit_logs(PDO $pdo): never {
     require_auth_roles(['owner', 'admin']);
     $stmt = $pdo->query(
@@ -2150,6 +2207,15 @@ function ops_save_uploaded_image(array $fileInfo, string $targetSubdir, string $
     ];
     if (!isset($allowed[$mime])) {
         json_err('INVALID_IMAGE_FILE', 'Format gambar harus JPG, PNG, atau WebP yang valid.', 422, ['detected_mime' => $mime]);
+    }
+    $imageSize = @getimagesize($tmpPath);
+    if (!is_array($imageSize) || (int)($imageSize[0] ?? 0) < 1 || (int)($imageSize[1] ?? 0) < 1) {
+        json_err('INVALID_IMAGE_CONTENT', 'Isi gambar tidak valid.', 422);
+    }
+    $width = (int)$imageSize[0];
+    $height = (int)$imageSize[1];
+    if ($width > 8000 || $height > 8000 || ($width * $height) > 40_000_000) {
+        json_err('IMAGE_TOO_LARGE', 'Resolusi gambar terlalu besar.', 422);
     }
 
     $cleanSubdir = trim(str_replace(['..', '\\'], ['', '/'], $targetSubdir), '/');

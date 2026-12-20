@@ -86,4 +86,5 @@ File `.htaccess` di root proyek sudah menyiapkan aturan otomatis:
 2. Buka `http://dhanisproduction.vercel.app/` -> pastikan otomatis redirect `301` ke `https://dhanisproduction.vercel.app/`.
 3. Buka `https://dhanisproduction.vercel.app/.env`, `.../storage/`, dan `.../api/operations_service.php` -> pastikan seluruhnya mengembalikan **HTTP `403 Forbidden`**.
 4. Login sebagai `owner` dan `admin` -> pastikan cookie `DHANIS_SESSID` berstatus `Secure` + `HttpOnly`, lalu uji streaming `Dhanis AI` (`POST /api/v1/ai/stream`) dan pengajuan booking + upload bukti bayar.
-5. Jadwalkan backup harian MariaDB via `cron` (`mysqldump --single-transaction dhanis_pro | gzip > backups/dhanis_pro_$(date +%F).sql.gz`) dengan retensi terkelola di luar DocumentRoot publik.
+5. Jadwalkan backup harian MariaDB dengan `scripts/backup-database.sh` melalui `cron`. Simpan hasil dan checksum di lokasi terenkripsi di luar DocumentRoot, jalankan restore secara berkala ke environment terisolasi, dan pertahankan retensi minimum 30 hari.
+6. Jalankan `php scripts/apply-retention.php` untuk melihat kandidat retensi. Jalankan `php scripts/apply-retention.php --apply` hanya setelah persetujuan pemilik bisnis dan lakukan backup penuh terlebih dahulu.

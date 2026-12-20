@@ -78,6 +78,11 @@ async function main() {
   const llmsBody = await llmsRes.text();
   assert.ok(llmsBody.includes('Dhanis Production') && llmsBody.includes('/api/v1/products'), 'llms.txt must summarize Dhanis Production and public endpoints');
 
+  for (const policyPath of ['/privacy.html', '/terms.html']) {
+    const policyRes = await fetch(`${BASE_URL}${policyPath}`);
+    assert.equal(policyRes.status, 200, `${policyPath} must be publicly accessible`);
+  }
+
   const notFoundRes = await fetch(`${BASE_URL}/halaman-yang-tidak-ada-cek-404`);
   assert.equal(notFoundRes.status, 404, 'Unknown path must return HTTP 404');
   const notFoundBody = await notFoundRes.text();

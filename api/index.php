@@ -100,6 +100,7 @@ try {
 
         if (!$row || !$passwordOk) {
             record_rate_limit_hit($pdo, 'login_fail', 300);
+            write_audit_log($pdo, null, 'LOGIN_FAILED', 'users', strtolower($email), null, ['portal' => strtolower(trim((string)($body['portal'] ?? '')))]);
             json_err('INVALID_CREDENTIALS', 'Email atau kata sandi tidak sesuai.', 401);
         }
 
@@ -454,9 +455,40 @@ try {
         ops_handle_list_bookings($pdo);
     }
 
+    if ($method === 'POST' && $route === '/privacy/data-request') {
+        enforce_rate_limit($pdo, 'privacy_request', 5, 3600);
+        $body = read_json_body(8192);
+        if (trim((string)($body['website'] ?? '')) !== '') {
+            json_err('VALIDATION_ERROR', 'Permintaan tidak dapat diproses.', 422);
+        }
+        $fullName = mb_substr(trim((string)($body['full_name'] ?? '')), 0, 160);
+        $email = strtolower(trim((string)($body['email'] ?? '')));
+        $requestType = strtolower(trim((string)($body['request_type'] ?? 'access')));
+        $details = mb_substr(trim((string)($body['details'] ?? '')), 0, 5000);
+        if ($fullName === '' || !filter_var($email, FILTER_VALIDATE_EMAIL) || !in_array($requestType, ['access', 'correction', 'deletion'], true)) {
+            json_err('VALIDATION_ERROR', 'Nama, email, dan jenis permintaan valid wajib diisi.', 422);
+        }
+        $pdo->prepare(
+            'INSERT INTO data_requests (id, request_type, full_name, email, details, status, ip_address)
+             VALUES (:id, :rt, :fn, :em, :dt, :st, :ip)'
+        )->execute([
+            ':id' => uuidv4(),
+            ':rt' => $requestType,
+            ':fn' => $fullName,
+            ':em' => $email,
+            ':dt' => $details ?: null,
+            ':st' => 'Pending',
+            ':ip' => mb_substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45),
+        ]);
+        json_ok(['received' => true, 'status' => 'Pending'], [], 201);
+    }
+
     if ($method === 'POST' && $route === '/bookings') {
         enforce_rate_limit($pdo, 'bookings_create', 10, 900);
         $body = read_json_body(65536);
+        if (($body['privacy_accepted'] ?? false) !== true || ($body['terms_accepted'] ?? false) !== true) {
+            json_err('CONSENT_REQUIRED', 'Persetujuan Kebijakan Privasi dan Syarat & Ketentuan wajib diberikan.', 422);
+        }
         $custName = mb_substr(trim((string)($body['customer_name'] ?? '')), 0, 120);
         $wa = mb_substr(trim((string)($body['whatsapp'] ?? '')), 0, 32);
         $waDigits = preg_replace('/\D+/', '', $wa) ?: '';
@@ -513,6 +545,19 @@ try {
                         ':e' => mb_substr(trim((string)($body['email'] ?? (($authUser !== null && $authUser['role'] === 'customer') ? $authUser['email'] : ''))), 0, 120) ?: null,
                     ]);
             }
+
+            $consentIp = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+            $pdo->prepare(
+                'INSERT INTO privacy_consents (id, user_id, customer_id, document_type, document_version, ip_address)
+                 VALUES (:id, :uid, :cid, :dt, :dv, :ip)'
+            )->execute([
+                ':id' => uuidv4(),
+                ':uid' => ($authUser !== null && $authUser['role'] === 'customer') ? $authUser['id'] : null,
+                ':cid' => $custId,
+                ':dt' => 'privacy_terms',
+                ':dv' => '2026-12-20',
+                ':ip' => mb_substr($consentIp, 0, 45),
+            ]);
 
             $monthPrefix = sprintf('BK-%s-', date('Ym'));
             $maxSeqStmt = $pdo->prepare("SELECT COALESCE(MAX(CAST(SUBSTRING_INDEX(booking_code, '-', -1) AS UNSIGNED)), 0) FROM bookings WHERE booking_code LIKE :pfx");
@@ -709,6 +754,14 @@ try {
 
     if ($method === 'GET' && $route === '/owner/audit-logs') {
         ops_handle_owner_audit_logs($pdo);
+    }
+
+    if ($method === 'GET' && $route === '/owner/data-requests') {
+        ops_handle_owner_data_requests_list($pdo);
+    }
+
+    if ($method === 'PATCH' && preg_match('#^/owner/data-requests/([A-Za-z0-9_-]+)$#', $route, $m)) {
+        ops_handle_owner_data_request_patch($pdo, $m[1]);
     }
 
     if ($method === 'POST' && $route === '/ai/chat') {

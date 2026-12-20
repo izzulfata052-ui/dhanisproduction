@@ -343,6 +343,10 @@ export function renderRentalRequest() {
           <li class="spec-row"><span class="spec-key">Jumlah Item Diminta</span><span class="mono">${d.items.length} jenis peralatan</span></li>
           <li class="spec-row"><span class="spec-key">Estimasi Awal</span><span class="mono">${rp(estSub)}</span></li>
         </ul>
+        <label class="checkbox-row" style="display:flex;gap:10px;align-items:flex-start;margin-top:14px;">
+          <input id="req-privacy-consent" type="checkbox" required>
+          <span>Saya menyetujui <a href="./privacy.html" target="_blank" rel="noopener noreferrer">Kebijakan Privasi</a> dan <a href="./terms.html" target="_blank" rel="noopener noreferrer">Syarat &amp; Ketentuan Sewa</a> untuk pemrosesan permintaan ini.</span>
+        </label>
         <div id="req-submit-error" class="form-error" hidden></div>
         <div style="display:flex;justify-content:space-between;gap:8px;margin-top:20px;flex-wrap:wrap;">
           <button type="button" class="btn btn-secondary" data-req-step="2">Kembali Ubah Alat</button>

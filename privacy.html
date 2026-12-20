@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kebijakan Privasi - Dhanis Production</title>
+  <meta name="description" content="Kebijakan privasi, hak data, dan keamanan informasi Dhanis Production.">
+  <link rel="stylesheet" href="./styles/tokens.css?v=20261215b">
+  <link rel="stylesheet" href="./styles/components.css?v=20261215b">
+</head>
+<body>
+  <main class="container" style="max-width:860px;padding:48px 20px;">
+    <a class="btn btn-secondary" href="./">Kembali ke Situs</a>
+    <h1>Kebijakan Privasi &amp; Keamanan Data</h1>
+    <p class="text-muted">Versi 2026-12-20 · Terakhir diperbarui 20 Desember 2026</p>
+    <section><h2>1. Data yang Kami Terima</h2><ul><li>Nama, WhatsApp, organisasi, detail acara, lokasi, kebutuhan peralatan, dan catatan pemesanan.</li><li>Email, kata sandi yang disimpan sebagai hash, bukti pembayaran, dan data administrasi operasional untuk pengguna portal.</li><li>Pesan ke Dhanis AI beserta konteks yang diperlukan untuk menjawab permintaan.</li></ul></section>
+    <section><h2>2. Tujuan Penggunaan</h2><ul><li>Memproses pemesanan, quotation, invoice, pembayaran, jadwal kru, dan dukungan pelanggan.</li><li>Melindungi layanan melalui autentikasi, audit, deteksi penyalahgunaan, dan pembatasan tarif.</li><li>Data pesanan dibatasi berdasarkan peran: Owner/Admin untuk operasional, Staff hanya memperoleh informasi kerja yang diperlukan.</li></ul></section>
+    <section><h2>3. Penyedia Pemrosesan</h2><p>Data dapat diproses oleh layanan hosting, database, penyimpanan, dan penyedia model AI yang dikonfigurasi. Pesan Dhanis AI dapat diteruskan ke Google Gemini atau penyedia lain yang aktif. Interaksi melalui WhatsApp, Instagram, Google Maps, atau email tunduk pada kebijakan penyedia masing-masing.</p></section>
+    <section><h2>4. Penyimpanan &amp; Retensi</h2><ul><li>Permintaan dan data akun aktif disimpan selama diperlukan untuk melayani pesanan.</li><li>Bukti pembayaran dan catatan transaksi dipertahankan paling lama 7 tahun untuk kebutuhan akuntansi dan pencatatan bisnis, kecuali kewajiban hukum menentukan lain.</li><li>Data booking yang tidak aktif dipertahankan paling lama 2 tahun, lalu anonimisasi atau dihapus setelah tidak diperlukan.</li><li>Log audit dipertahankan paling lama 7 tahun dengan akses dibatasi pada Owner/Admin.</li></ul></section>
+    <section><h2>5. Hak Anda</h2><p>Kirim permintaan akses, koreksi, atau penghapusan melalui formulir di bawah. Kami dapat memverifikasi identitas dan menolak penghapusan yang bertentangan dengan kewajiban akuntansi atau transaksi yang belum selesai.</p></section>
+    <form id="data-request-form" class="card" novalidate>
+      <div class="form-group"><label class="form-label" for="dr-name">Nama Lengkap *</label><input id="dr-name" class="form-control" maxlength="160" required></div>
+      <div class="form-group"><label class="form-label" for="dr-email">Email *</label><input id="dr-email" type="email" class="form-control" maxlength="191" required></div>
+      <div class="form-group"><label class="form-label" for="dr-type">Jenis Permintaan *</label><select id="dr-type" class="form-control"><option value="access">Akses data</option><option value="correction">Koreksi data</option><option value="deletion">Penghapusan data</option></select></div>
+      <div class="form-group"><label class="form-label" for="dr-details">Rincian Permintaan</label><textarea id="dr-details" class="form-control" rows="5" maxlength="5000"></textarea></div>
+      <div id="dr-error" class="form-error" hidden></div>
+      <button class="btn btn-primary" type="submit">Kirim Permintaan Privasi</button>
+    </form>
+  </main>
+  <script type="module" src="./js/privacy.js"></script>
+</body>
+</html>
