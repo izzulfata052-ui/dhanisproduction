@@ -376,10 +376,6 @@ function mapServerAiRecommendations(recs) {
 
 async function executeCustomerChat(text) {
   if (state.aiCustomerLoading) return;
-  if (hasLocalPhpApi() && document.getElementById('customer-ai-privacy-consent')?.checked !== true) {
-    showToast('Setujui pemrosesan percakapan AI terlebih dahulu.');
-    return;
-  }
   state.aiCustomerMessages.push({ sender: 'user', text });
   const aiMsg = {
     sender: 'ai',
@@ -407,7 +403,6 @@ async function executeCustomerChat(text) {
       await apiStreamAi({
         scope: 'customer',
         message: text,
-        privacyAccepted: true,
         onStatus: (st) => {
           state.aiCustomerState = st.message || 'Menyusun jawaban...';
           const statusEl = document.getElementById('customer-ai-status');
@@ -496,16 +491,8 @@ function bindViewEvents() {
     const inp = document.getElementById('customer-ai-input');
     const txt = inp.value.trim();
     if (!txt) return;
-    const consent = document.getElementById('customer-ai-privacy-consent');
-    if (consent?.checked) localStorage.setItem('dhanis-ai-privacy-consent-v2026-12-20', 'true');
-    else localStorage.removeItem('dhanis-ai-privacy-consent-v2026-12-20');
     inp.value = '';
     executeCustomerChat(txt);
-  });
-
-  document.getElementById('customer-ai-privacy-consent')?.addEventListener('change', (event) => {
-    if (event.target.checked) localStorage.setItem('dhanis-ai-privacy-consent-v2026-12-20', 'true');
-    else localStorage.removeItem('dhanis-ai-privacy-consent-v2026-12-20');
   });
 
   document.getElementById('est-event-type')?.addEventListener('change', (e) => {

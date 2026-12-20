@@ -303,7 +303,7 @@ export async function performServerLogout({ showToast, navigate, postLogoutRoute
 /**
  * Streams real-time SSE chunks from POST /api/v1/ai/stream (daftar paket resmi Dhanis Production).
  */
-export async function apiStreamAi({ scope = 'customer', message, bookingCode = '', privacyAccepted = false, onStatus, onDelta, onDone }) {
+export async function apiStreamAi({ scope = 'customer', message, bookingCode = '', onStatus, onDelta, onDone }) {
   const headers = {
     'Content-Type': 'application/json',
     Accept: 'text/event-stream'
@@ -319,8 +319,7 @@ export async function apiStreamAi({ scope = 'customer', message, bookingCode = '
     body: JSON.stringify({
       scope,
       message,
-      booking_code: bookingCode || undefined,
-      privacy_accepted: privacyAccepted
+      booking_code: bookingCode || undefined
     })
   });
 

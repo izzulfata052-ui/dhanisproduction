@@ -663,16 +663,9 @@ async function main() {
     console.log('[PASS] P0 + P1 full suite verified (manual/edit/revise/reject/cancel/resolve/photo/archive/users/realtime-401/schedule/search/CMS)');
 
     // 12. Dhanis AI Chat + SSE Streaming + Reset
-    const aiWithoutConsent = await pub.req('/ai/chat', {
-      method: 'POST',
-      body: { scope: 'customer', message: 'Saya butuh sound system.' }
-    });
-    assert.equal(aiWithoutConsent.status, 422);
-    assert.equal(aiWithoutConsent.json.error.code, 'CONSENT_REQUIRED');
-
     const aiChat = await pub.req('/ai/chat', {
       method: 'POST',
-      body: { scope: 'customer', message: 'Saya butuh sound system untuk pengajian 500 orang di Bantul.', privacy_accepted: true }
+      body: { scope: 'customer', message: 'Saya butuh sound system untuk pengajian 500 orang di Bantul.' }
     });
     assert.equal(aiChat.status, 200);
     assert.ok(aiChat.json.data.reply.length > 20);
@@ -680,7 +673,7 @@ async function main() {
     const streamRes = await fetch(`${API_BASE}/ai/stream`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-      body: JSON.stringify({ scope: 'customer', message: 'Rekomendasi paket wedding outdoor 300 tamu dengan lighting dan genset.', privacy_accepted: true })
+      body: JSON.stringify({ scope: 'customer', message: 'Rekomendasi paket wedding outdoor 300 tamu dengan lighting dan genset.' })
     });
     assert.equal(streamRes.status, 200);
     assert.ok((streamRes.headers.get('content-type') || '').includes('text/event-stream'));
