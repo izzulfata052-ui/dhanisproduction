@@ -42,3 +42,110 @@ jobs:
       - name: Check PHP syntax
         shell: bash
         run: find api scripts -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
+
+  integration:
+    name: Apache + MariaDB integration
+    runs-on: ubuntu-latest
+    container:
+      image: php:8.2-apache
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_DATABASE: dhanis_pro
+          MARIADB_ROOT_PASSWORD: ci-root-password
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      MYSQL_HOST: mariadb
+      MYSQL_PORT: 3306
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ci-root-password
+      MYSQL_DATABASE: dhanis_pro
+      SEED_DEFAULT_PASSWORD: DhanisLocal#2026
+      DHANIS_TEST_PASS: DhanisLocal#2026
+      DHANIS_BASE_URL: http://localhost/dhanis-pro
+      DHANIS_API_BASE: http://localhost/dhanis-pro/api/v1
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 20
+
+      - name: Install PHP extensions and database client
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends mariadb-client libcurl4-openssl-dev libicu-dev libonig-dev libzip-dev curl
+          docker-php-ext-install pdo_mysql mbstring curl intl zip
+          a2enmod rewrite headers deflate
+
+      - name: Configure Apache and application environment
+        run: |
+          cat >/etc/apache2/conf-available/dhanis-pro.conf <<EOF
+          Alias /dhanis-pro/ "${GITHUB_WORKSPACE}/"
+          <Directory "${GITHUB_WORKSPACE}">
+              Options FollowSymLinks
+              AllowOverride All
+              Require all granted
+          </Directory>
+          EOF
+          a2enconf dhanis-pro
+          mkdir -p storage/uploads/payments storage/uploads/assets assets/images/equipment assets/images/cms
+          chmod -R a+rwX storage
+          chmod a+w assets/images/equipment assets/images/cms
+          cat >.env <<'EOF'
+          APP_NAME=DhanisPro
+          APP_ENV=local
+          APP_DEBUG=false
+          APP_TIMEZONE=Asia/Jakarta
+          APP_URL=http://localhost/dhanis-pro
+          DB_CONNECTION=mysql
+          DB_HOST=mariadb
+          DB_PORT=3306
+          DB_DATABASE=dhanis_pro
+          DB_CHARSET=utf8mb4
+          DB_COLLATION=utf8mb4_unicode_ci
+          DB_USERNAME=root
+          DB_PASSWORD=ci-root-password
+          EOF
+          apache2ctl configtest
+          apache2-foreground > /tmp/apache.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://localhost/dhanis-pro/ >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/apache.log
+          exit 1
+
+      - name: Initialize isolated test database
+        run: |
+          export MYSQL_PWD="$MYSQL_PASSWORD"
+          for attempt in $(seq 1 30); do
+            if mysqladmin --skip-ssl --host="$MYSQL_HOST" --user="$MYSQL_USER" ping --silent; then break; fi
+            sleep 2
+          done
+          mysql --skip-ssl --host="$MYSQL_HOST" --user="$MYSQL_USER" < database/schema.sql
+          mysql --skip-ssl --host="$MYSQL_HOST" --user="$MYSQL_USER" < database/migrations/002_operational_and_rate_limits.sql
+          mysql --skip-ssl --host="$MYSQL_HOST" --user="$MYSQL_USER" < database/migrations/003_cms_and_ops_upgrades.sql
+          mysql --skip-ssl --host="$MYSQL_HOST" --user="$MYSQL_USER" < database/seed.sql
+          php scripts/seed-auth-users.php
+
+      - name: Run HTTP, API, RBAC, upload, and rate-limit tests
+        run: |
+          node tests/csp-and-assets.mjs
+          node tests/api-e2e.mjs
+
+      - name: Verify Apache security configuration
+        run: |
+          node --input-type=module -e "
+          import fs from 'node:fs';
+          const ht = fs.readFileSync('.htaccess', 'utf8');
+          if (!ht.includes('Strict-Transport-Security') || !ht.includes('X-Forwarded-Proto')) process.exit(1);
+          console.log('[PASS] .htaccess HTTPS redirect & conditional HSTS verified');
+          "

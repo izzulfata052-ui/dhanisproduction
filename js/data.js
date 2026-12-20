@@ -839,14 +839,15 @@ export const INTERNAL_SOPS = [
 export const LEGAL_DOCS = {
   terms: {
     title: 'Syarat & Ketentuan Sewa Dhanis Production',
-    updated: 'Berlaku untuk pemesanan melalui Dhanis Pro (dhanisproduction.vercel.app)',
+    updated: 'Terakhir diperbarui: 20 Desember 2026',
     sections: [
       {
-        heading: '1. Penawaran Harga & Penguncian Jadwal',
+        heading: '1. Permintaan, Penawaran & Konfirmasi',
         items: [
           'Tarif yang tampil di katalog dan kalkulator estimasi merupakan harga indikatif untuk membantu perencanaan anggaran acara.',
           'Harga final, rincian durasi multi-hari, serta biaya transportasi di luar area ring-road Yogyakarta hanya berlaku melalui Quotation resmi dari Admin.',
-          'Pengiriman form permintaan sewa (Submitted) maupun penerbitan Quotation belum mengunci ketersediaan unit hingga pesanan dikonfirmasi oleh Admin menjadi Rental Order.'
+          'Pengiriman permintaan sewa maupun penerbitan Quotation belum mengunci unit. Jadwal dan stok baru dikunci setelah pelanggan menyetujui Quotation dan Admin mengonfirmasi pesanan menjadi Rental Order.',
+          'Periksa kembali nama pemesan, tanggal, lokasi, kebutuhan peralatan, dan isi Quotation sebelum menyetujui.'
         ]
       },
       {
@@ -854,7 +855,8 @@ export const LEGAL_DOCS = {
         items: [
           'Uang muka (DP) sebesar 30% sampai 50% dibayarkan setelah penawaran disetujui untuk mengunci jadwal unit pada tanggal acara.',
           'Pelunasan sisa tagihan dilakukan pada hari-H setelah kru menyelesaikan instalasi dan check sound sebelum acara dimulai.',
-          'Kuitansi resmi (Receipt) diterbitkan setelah pembayaran diverifikasi oleh Admin Dhanis Production.'
+          'Kuitansi resmi diterbitkan setelah pembayaran diverifikasi oleh Admin Dhanis Production.',
+          'Nominal, rekening atau metode pembayaran, batas waktu, biaya tambahan, serta ketentuan pembatalan dan pengembalian dana mengikuti Quotation atau kesepakatan tertulis yang disetujui para pihak. Jangan mengirim pembayaran ke rekening yang tidak dikonfirmasi melalui kanal resmi.'
         ]
       },
       {
@@ -862,34 +864,64 @@ export const LEGAL_DOCS = {
         items: [
           'Panitia menyediakan akses loading yang aman untuk armada serta informasi kapasitas daya listrik lokasi secara akurat sebelum hari-H.',
           'Jika daya listrik venue tidak mencukupi untuk sistem audio atau pencahayaan, penyewa dapat menambahkan paket Genset Silent melalui Quotation.',
-          'Pengoperasian perangkat inti dilakukan oleh kru teknisi Dhanis Production yang standby selama acara berlangsung.'
+          'Pengoperasian perangkat inti dilakukan oleh kru teknisi Dhanis Production yang standby selama acara berlangsung.',
+          'Pelanggan bertanggung jawab menjaga perangkat selama masa sewa dan segera melaporkan kehilangan, kerusakan, atau perubahan kondisi lokasi kepada kru. Penanganan biaya kerusakan atau kehilangan harus dicantumkan atau disepakati tertulis.'
+        ]
+      },
+      {
+        heading: '4. Perubahan Jadwal, Pembatalan & Keadaan di Luar Kendali',
+        items: [
+          'Segera hubungi Admin melalui kanal resmi bila perlu mengubah atau membatalkan pesanan. Perubahan bergantung pada ketersediaan unit dan persetujuan Dhanis Production.',
+          'Dampak terhadap DP, pembayaran yang sudah dilakukan, biaya yang telah timbul, serta penjadwalan ulang mengikuti Quotation atau kesepakatan tertulis untuk pesanan tersebut; kebijakan ini tidak menetapkan pengembalian dana otomatis.',
+          'Jika keadaan di luar kendali para pihak memengaruhi pelaksanaan acara, hubungi Admin secepatnya untuk membahas opsi yang dapat disepakati.'
+        ]
+      },
+      {
+        heading: '5. Kontak & Dokumen yang Berlaku',
+        items: [
+          'Syarat khusus dalam Quotation yang disetujui berlaku untuk pesanan terkait apabila berbeda dari informasi umum di halaman ini.',
+          'Pertanyaan tentang pesanan dapat disampaikan ke dhanispro@gmail.com atau WhatsApp (+62) 856-4276-0440.'
         ]
       }
     ]
   },
   privacy: {
     title: 'Kebijakan Privasi & Keamanan Data Dhanis Pro',
-    updated: 'Prinsip minimalisasi data operasional Dhanis Production Bantul',
+    updated: 'Terakhir diperbarui: 20 Desember 2026',
     sections: [
       {
-        heading: '1. Data yang Dikumpulkan',
+        heading: '1. Data yang Kami Terima',
         items: [
-          'Kami hanya meminta data yang diperlukan untuk koordinasi acara: nama pemohon, nama instansi atau panitia (opsional), nomor WhatsApp, email (bila mendaftar akun), jadwal acara, dan alamat venue.',
-          'Untuk pelacakan status booking publik, tampilan nama disamarkan sebagian dan diverifikasi dengan minimal 4 digit terakhir nomor WhatsApp pemohon.'
+          'Untuk permintaan sewa dan koordinasi acara, kami menerima nama, nomor WhatsApp, nama organisasi bila diberikan, jenis dan tanggal acara, alamat venue, kebutuhan perlengkapan, serta keterangan yang Anda kirimkan.',
+          'Jika Anda membuat akun, kami menerima email dan data akun yang diperlukan untuk autentikasi. Kata sandi disimpan dalam bentuk hash di server, bukan sebagai teks biasa.',
+          'Jika Anda menggunakan pelacakan booking, data yang dimasukkan digunakan untuk menemukan dan memverifikasi pesanan. Hindari membagikan kode booking dan nomor kontak kepada orang lain.',
+          'Jika Anda mengunggah foto atau bukti pembayaran, file dan informasi transaksi terkait diproses untuk keperluan katalog, verifikasi pembayaran, dan administrasi pesanan.',
+          'Jika Anda mengirim pesan ke fitur Dhanis AI, isi pesan dan konteks yang diperlukan untuk menjawab dapat diproses dan dicatat. Jangan masukkan kata sandi, data pembayaran lengkap, atau informasi pribadi yang tidak diperlukan.'
         ]
       },
       {
-        heading: '2. Penggunaan & Penyimpanan Bukti Pembayaran',
+        heading: '2. Tujuan Penggunaan dan Pihak yang Membantu Pemrosesan',
         items: [
-          'Data pesanan digunakan khusus untuk verifikasi stok, pembuatan Quotation, penagihan Invoice, jadwal kru lapangan, serta konfirmasi via WhatsApp resmi (+62) 856-4276-0440.',
-          'Berkas bukti transfer yang diunggah pelanggan disimpan pada direktori non-publik server dan hanya dapat diakses oleh pemilik pesanan, Admin, atau Owner yang telah login.'
+          'Data digunakan untuk memeriksa ketersediaan unit, menyiapkan Quotation dan Invoice, mengatur kru dan logistik, memverifikasi pembayaran, menjaga keamanan layanan, dan menanggapi permintaan Anda.',
+          'Data pesanan dapat diakses oleh Admin dan Owner yang membutuhkannya untuk tugas operasional. Staff hanya menerima informasi jadwal dan operasional yang diperlukan, bukan rincian harga, invoice, atau pembayaran.',
+          'Layanan hosting, database, penyimpanan, dan penyedia AI dapat memproses data teknis atau konten yang diperlukan untuk mengoperasikan fitur. Pesan yang dikirim ke Dhanis AI dapat diteruskan ke Google Gemini atau penyedia model AI lain yang dikonfigurasi untuk layanan tersebut.',
+          'Jika Anda memilih menghubungi kami melalui WhatsApp, Instagram, Google Maps, atau email, interaksi tersebut juga tunduk pada kebijakan penyedia platform masing-masing.'
         ]
       },
       {
-        heading: '3. Keamanan Sesi & Hak Pemohon',
+        heading: '3. Cookie, Penyimpanan & Keamanan',
         items: [
-          'Sesi masuk akun dilindungi cookie HttpOnly, token CSRF, serta kata sandi terenkripsi hash satu arah di server MariaDB.',
-          'Anda dapat meminta pembaruan atau penghapusan data kontak non-transaksi dengan menghubungi email resmi dhanispro@gmail.com atau WhatsApp (+62) 856-4276-0440.'
+          'Portal menggunakan cookie sesi yang diperlukan untuk login dan perlindungan permintaan. Browser juga dapat menyimpan preferensi tampilan lokal. Menonaktifkan cookie sesi dapat membuat fitur akun tidak berfungsi.',
+          'Kami menerapkan kontrol akses berdasarkan peran, perlindungan sesi dan CSRF, serta pembatasan akses ke berkas tertentu. Tidak ada transmisi atau penyimpanan elektronik yang dapat dijamin aman sepenuhnya.',
+          'Data dan catatan transaksi disimpan selama diperlukan untuk menangani pesanan, keamanan, akuntansi, dan kewajiban yang berlaku. Masa retensi dapat bergantung pada jenis catatan dan ketentuan hukum; data tidak dijanjikan dihapus segera setelah acara selesai.'
+        ]
+      },
+      {
+        heading: '4. Permintaan dan Perubahan Kebijakan',
+        items: [
+          'Anda dapat meminta akses, koreksi, atau penghapusan data pribadi dengan menghubungi dhanispro@gmail.com atau WhatsApp (+62) 856-4276-0440. Kami mungkin perlu memverifikasi identitas dan dapat menyimpan catatan yang wajib dipertahankan untuk transaksi atau kewajiban yang berlaku.',
+          'Sertakan informasi secukupnya untuk menemukan data Anda dan jangan mengirim kata sandi, token, atau bukti pembayaran melalui email.',
+          'Kebijakan dapat diperbarui bila layanan atau cara pemrosesan berubah. Versi terbaru ditampilkan pada halaman ini; hubungi kami bila Anda memerlukan klarifikasi.'
         ]
       }
     ]

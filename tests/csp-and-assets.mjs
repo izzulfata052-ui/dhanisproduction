@@ -43,6 +43,13 @@ function walkFiles(dir, exts, out = []) {
   return out;
 }
 
+function extractHttpUrls(source) {
+  return [...source.matchAll(/https?:\/\/[^\s"'<>`]+/g)]
+    .map(([value]) => value.replace(/[),.;]+$/, ''))
+    .filter((value) => !value.endsWith('://'))
+    .map((value) => new URL(value));
+}
+
 async function main() {
   console.log('=== CSP, Security Headers, Design System, Agent-Readiness & Hygiene Suite ===');
 
@@ -143,9 +150,12 @@ async function main() {
   assert.equal(ld['@type'], 'LocalBusiness');
   assert.equal(ld.aggregateRating.ratingValue, '4.8');
   assert.equal(ld.aggregateRating.reviewCount, '12', 'JSON-LD reviewCount must match verified 12 Google reviews');
-  assert.ok(ld.url.startsWith('https://'));
+  const canonicalUrl = new URL(ld.url);
+  assert.equal(canonicalUrl.protocol, 'https:');
   const sitemap = fs.readFileSync(path.join(ROOT, 'sitemap.xml'), 'utf8');
-  assert.ok(sitemap.includes('https://dhanisproduction.vercel.app/') && !sitemap.includes('#'));
+  const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, value]) => new URL(value));
+  assert.ok(sitemapUrls.some((url) => url.origin === 'https://dhanisproduction.vercel.app' && url.pathname === '/'));
+  assert.ok(sitemapUrls.every((url) => url.hash === ''), 'Sitemap URLs must not contain fragments');
   console.log('[PASS] Manifest, JSON-LD (4.8 / 12 verified reviews), and sitemap.xml validated');
 
   // 7. CSS brace balance & WCAG AA Light/Dark contrast matrix
@@ -163,7 +173,10 @@ async function main() {
   assert.ok(!compCss.includes('.stage-display-accent') && !compCss.includes('.floating-fab'), 'Single-word accent H1 highlight and floating overlay pills must stay removed');
   assert.ok(!compCss.includes('.obsidian-chapter') && !compCss.includes('.estimator-total-box') && !compCss.includes('2DD4BF') && !compCss.includes('--color-obsidian'), 'Dark neon-cyan estimator box and broken obsidian vars must stay removed');
   assert.ok(!compCss.includes('linear-gradient') && !compCss.includes('radial-gradient') && !compCss.includes('conic-gradient') && !compCss.includes('backdrop-filter') && !compCss.includes('color-mix('), 'AI-slop CSS gradients and frosted glass blurs must stay removed');
-  assert.ok(!homeHtml.includes('fonts.googleapis.com'), 'index.html must use self-hosted local .woff2 fonts without third-party Google Fonts blocking');
+  assert.ok(
+    !extractHttpUrls(homeHtml).some((url) => url.hostname === 'fonts.googleapis.com'),
+    'index.html must use self-hosted local .woff2 fonts without third-party Google Fonts blocking'
+  );
 
   const requiredPairs = [
     ['Light primary on bg', '#171614', '#F6F5F1'],
@@ -218,9 +231,10 @@ async function main() {
     const content = fs.readFileSync(sf, 'utf8');
     assert.ok(!content.includes('\u2014'), `Found forbidden em-dash in ${sf}`);
     assert.ok(!content.includes('[DATA SIMULASI PROTOTIPE]'), `Found leftover prototype label in ${sf}`);
-    assert.ok(!content.includes('https://tiktok.com/'), `Found dead placeholder tiktok link in ${sf}`);
-    assert.ok(!content.includes('https://x.com/'), `Found dead placeholder X link in ${sf}`);
-    assert.ok(!content.includes('https://youtube.com/'), `Found dead placeholder YouTube link in ${sf}`);
+    const hosts = new Set(extractHttpUrls(content).map((url) => url.hostname));
+    for (const host of ['tiktok.com', 'x.com', 'youtube.com']) {
+      assert.ok(!hosts.has(host), `Found dead placeholder social link to ${host} in ${sf}`);
+    }
   }
   const dataJs = fs.readFileSync(path.join(ROOT, 'js/data.js'), 'utf8');
   assert.ok(!dataJs.includes('export const INITIAL_STATE'), 'INITIAL_STATE must be removed from js/data.js');

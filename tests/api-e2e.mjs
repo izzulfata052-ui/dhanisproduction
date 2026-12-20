@@ -8,7 +8,18 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const API_BASE = process.env.DHANIS_API_BASE || 'http://localhost/dhanis-pro/api/v1';
 const LOCAL_PASS = process.env.DHANIS_TEST_PASS || 'DhanisLocal#2026';
-const MYSQL_EXE = 'C:\\xampp\\mysql\\bin\\mysql.exe';
+const MYSQL_BIN = process.env.MYSQL_BIN || (process.platform === 'win32' ? 'C:\\xampp\\mysql\\bin\\mysql.exe' : 'mysql');
+const MYSQL_HOST = process.env.MYSQL_HOST || '127.0.0.1';
+const MYSQL_PORT = process.env.MYSQL_PORT || '3306';
+const MYSQL_USER = process.env.MYSQL_USER || 'root';
+const MYSQL_DATABASE = process.env.MYSQL_DATABASE || 'dhanis_pro';
+
+function dateOffset(days) {
+  const date = new Date();
+  date.setUTCHours(0, 0, 0, 0);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
 
 // Minimal valid 1x1 PNG binary (magic bytes verified by finfo_file)
 const SAMPLE_PNG_BASE64 =
@@ -63,8 +74,15 @@ class ApiSession {
   }
 }
 
-function runMysql(sql) {
-  execFileSync(MYSQL_EXE, ['-u', 'root', 'dhanis_pro', '-e', sql], { stdio: 'pipe' });
+function runMysql(sql, { noHeaders = false } = {}) {
+  const args = ['--skip-ssl', '-h', MYSQL_HOST, '-P', MYSQL_PORT, '-u', MYSQL_USER];
+  if (noHeaders) args.push('-N');
+  args.push(MYSQL_DATABASE, '-e', sql);
+  return execFileSync(MYSQL_BIN, args, {
+    encoding: 'utf8',
+    stdio: 'pipe',
+    env: { ...process.env, MYSQL_PWD: process.env.MYSQL_PASSWORD || '' }
+  });
 }
 
 async function main() {
@@ -76,6 +94,11 @@ async function main() {
   const cleanupCmsIds = [];
   const cleanupAssetFiles = [];
   let createdOrderNumber = null;
+  const bookingStart = dateOffset(10);
+  const bookingEnd = dateOffset(12);
+  const bookingAvailabilityDate = dateOffset(11);
+  const manualBookingDate = dateOffset(5);
+  const revisedBookingDate = dateOffset(6);
 
   try {
     // Ensure clean rate-limit state for localhost before testing
@@ -122,8 +145,8 @@ async function main() {
         whatsapp: '081200001111',
         event_type: 'Wedding',
         event_name: 'QA Multi-Day Wedding Event',
-        start_date: '2026-12-27',
-        end_date: '2026-12-29',
+        start_date: bookingStart,
+        end_date: bookingEnd,
         event_time: '09:00 - 21:00 WIB',
         venue_address: 'Pendopo QA Bantul, DIY',
         venue_type: 'Outdoor',
@@ -140,10 +163,10 @@ async function main() {
     assert.equal(bkCreate.status, 201, `Booking create failed: ${JSON.stringify(bkCreate.json)}`);
     const bkCode = bkCreate.json.data.booking_code;
     cleanupBookingCodes.push(bkCode);
-    assert.equal(bkCreate.json.data.start_date, '2026-12-27');
-    assert.equal(bkCreate.json.data.end_date, '2026-12-29');
+    assert.equal(bkCreate.json.data.start_date, bookingStart);
+    assert.equal(bkCreate.json.data.end_date, bookingEnd);
     assert.equal(bkCreate.json.data.item_count, 2);
-    console.log(`[PASS] Multi-day booking created (${bkCode}, 2026-12-27..2026-12-29, 2 items)`);
+    console.log(`[PASS] Multi-day booking created (${bkCode}, ${bookingStart}..${bookingEnd}, 2 items)`);
 
     // 3. Admin verifies GET /bookings returns real booking_items (Phase 1 fix) & creates Quotation
     const admin = new ApiSession();
@@ -173,7 +196,7 @@ async function main() {
         discount: 200000,
         discount_reason: 'Diskon Uji QA',
         dp_percent: 40,
-        valid_until: '2026-12-25'
+        valid_until: dateOffset(5)
       }
     });
     assert.equal(qtCreate.status, 201, `Quotation create failed: ${JSON.stringify(qtCreate.json)}`);
@@ -198,7 +221,7 @@ async function main() {
     console.log(`[PASS] Customer approved Quotation (${qtNo})`);
 
     // 5. Admin confirms Rental Order & locks availability (BR-005)
-    const avBefore = await pub.req('/inventory/availability?sku=LT-BEAM-PAR&start_date=2026-12-28&end_date=2026-12-28');
+    const avBefore = await pub.req(`/inventory/availability?sku=LT-BEAM-PAR&start_date=${bookingAvailabilityDate}&end_date=${bookingAvailabilityDate}`);
     assert.equal(avBefore.status, 200);
     const beforeUnits = avBefore.json.data.available_units;
     assert.ok(beforeUnits >= 1, `Need at least 1 LT-BEAM-PAR available before test (got ${beforeUnits})`);
@@ -213,8 +236,8 @@ async function main() {
     createdOrderNumber = roNo;
     assert.equal(roCreate.json.data.lockedItems, 2);
 
-    // Check deterministic availability dropped by 1 for LT-BEAM-PAR on 2026-12-28
-    const avAfter = await pub.req('/inventory/availability?sku=LT-BEAM-PAR&start_date=2026-12-28&end_date=2026-12-28');
+    // Check deterministic availability dropped by 1 during the booked rental period.
+    const avAfter = await pub.req(`/inventory/availability?sku=LT-BEAM-PAR&start_date=${bookingAvailabilityDate}&end_date=${bookingAvailabilityDate}`);
     assert.equal(avAfter.status, 200);
     assert.equal(avAfter.json.data.available_units, beforeUnits - 1);
 
@@ -226,8 +249,8 @@ async function main() {
         whatsapp: '081200001111',
         event_type: 'Konser',
         event_name: 'QA Stock Conflict Check',
-        start_date: '2026-12-28',
-        end_date: '2026-12-28',
+        start_date: bookingAvailabilityDate,
+        end_date: bookingAvailabilityDate,
         venue_address: 'Bantul',
         items: [{ equipment_id: 'LT-BEAM-PAR', qty: avAfter.json.data.available_units + 1, duration: 1 }]
       }
@@ -405,8 +428,8 @@ async function main() {
         organization: 'EO QA Manual',
         eventName: 'QA P0 Manual Event',
         eventType: 'Konser / Festival',
-        eventStart: '2026-12-22',
-        eventEnd: '2026-12-22',
+        eventStart: manualBookingDate,
+        eventEnd: manualBookingDate,
         venue: 'Lapangan QA Bantul',
         guests: 250,
         items: [{ equipmentId: 'SS-PS-10K', qty: 1 }]
@@ -421,8 +444,8 @@ async function main() {
       csrf: true,
       body: {
         eventName: 'QA P0 Manual Event Revised',
-        eventStart: '2026-12-23',
-        eventEnd: '2026-12-23',
+        eventStart: revisedBookingDate,
+        eventEnd: revisedBookingDate,
         venue: 'Gedung QA Sleman',
         items: [{ equipmentId: 'SS-PS-10K', qty: 1 }]
       }
@@ -464,9 +487,9 @@ async function main() {
       body: {
         leadStaffId,
         fleetVehicle: 'Gran Max Box QA-999',
-        loadingAt: '2026-12-23T06:00',
-        checksoundAt: '2026-12-23T09:00',
-        teardownAt: '2026-12-23T22:00',
+        loadingAt: `${revisedBookingDate}T06:00`,
+        checksoundAt: `${revisedBookingDate}T09:00`,
+        teardownAt: `${revisedBookingDate}T22:00`,
         notes: 'Uji jadwal QA'
       }
     });
@@ -645,13 +668,9 @@ async function main() {
       if (cleanupBookingCodes.length > 0) {
         const inList = cleanupBookingCodes.map((c) => `'${c.replace(/'/g, '')}'`).join(',');
         // Grab proof paths to unlink from disk
-        const proofOut = execFileSync(
-          MYSQL_EXE,
-          [
-            '-u', 'root', '-N', 'dhanis_pro', '-e',
-            `SELECT p.proof_file_url FROM payments p INNER JOIN invoices i ON i.id = p.invoice_id INNER JOIN rental_orders ro ON ro.id = i.rental_order_id INNER JOIN bookings b ON b.id = ro.booking_id WHERE b.booking_code IN (${inList}) AND p.proof_file_url IS NOT NULL;`
-          ],
-          { encoding: 'utf8' }
+        const proofOut = runMysql(
+          `SELECT p.proof_file_url FROM payments p INNER JOIN invoices i ON i.id = p.invoice_id INNER JOIN rental_orders ro ON ro.id = i.rental_order_id INNER JOIN bookings b ON b.id = ro.booking_id WHERE b.booking_code IN (${inList}) AND p.proof_file_url IS NOT NULL;`,
+          { noHeaders: true }
         );
         for (const rel of proofOut.split(/\r?\n/).map((s) => s.trim()).filter(Boolean)) {
           cleanupProofFiles.push(path.join(ROOT, rel));

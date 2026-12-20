@@ -22,7 +22,7 @@ Before modifying files, load the relevant reference for your task:
   - Write natural, specific Bahasa Indonesia copy. Avoid AI marketing buzzwords and never use em-dashes (`U+2014`).
   - Do not add eyebrow kickers or pulsing dots above headings, one-sided accent bars on rounded cards, or dead placeholder social links.
   - Keep verified Dhanis Production photography, contact data, and `4.8 / 5.0` (`12` Google reviews) accurate; never invent mock testimonials or client-side transaction records.
-- **Cache Busting:** Whenever `styles/*.css`, `js/theme-init.js`, or `js/app.js` change, bump the `?v=` query string in `index.html`, `404.html`, and `sw.js`, and bump `CACHE_NAME` in `sw.js`.
+- **Cache Busting:** Whenever `styles/*.css`, `js/theme-init.js`, or `js/app.js` change, bump the `?v=` query string in `index.html`, `404.html`, and `sw.js`, and bump `CACHE_NAME` in `sw.js`. Also bump `CACHE_NAME` whenever a cached `ASSETS` entry in `sw.js` changes, including `js/data.js`.
 
 ## 3. Backend & Security Standards (Apache + PHP 8.2 + MariaDB)
 

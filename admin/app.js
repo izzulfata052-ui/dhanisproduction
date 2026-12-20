@@ -676,30 +676,36 @@ function renderApp() {
   updateDocumentTitle();
   renderNavigation();
   const main = document.getElementById('main-content');
-  const routeMap = {
-    login: renderInternalLogin,
-    unauthorized: renderInternalUnauthorized,
-    'admin-dashboard': renderAdminDashboard,
-    'admin-bookings': renderAdminBookings,
-    'admin-catalog': renderAdminCatalog,
-    'admin-inventory': renderAdminInventory,
-    'admin-quotations': renderAdminQuotations,
-    'admin-invoices': renderAdminInvoices,
-    'admin-payments': renderAdminPayments,
-    'admin-customers': renderAdminCustomers,
-    'admin-cms': renderAdminCms,
-    'admin-ai': renderAdminAI,
-    'staff-dashboard': renderStaffDashboard,
-    'staff-schedule': renderStaffSchedule,
-    'staff-prep': renderStaffPrep,
-    'staff-return': renderStaffReturn,
-    'owner-dashboard': renderOwnerDashboard,
-    'owner-reports': renderOwnerReports,
-    'owner-users': renderOwnerUsers
-  };
-  const fn = hasInternalAccess() ? routeMap[state.route] || routeMap[defaultRouteForRole(state.role)] : renderInternalLogin;
-  main.innerHTML = `<div class="route-fade-in">${fn()}</div>`;
+  const routeView = hasInternalAccess()
+    ? renderInternalRoute(state.route) || renderInternalRoute(defaultRouteForRole(state.role)) || renderInternalUnauthorized()
+    : renderInternalLogin();
+  main.innerHTML = `<div class="route-fade-in">${routeView}</div>`;
   bindViewEvents();
+}
+
+function renderInternalRoute(route) {
+  switch (route) {
+    case 'login': return renderInternalLogin();
+    case 'unauthorized': return renderInternalUnauthorized();
+    case 'admin-dashboard': return renderAdminDashboard();
+    case 'admin-bookings': return renderAdminBookings();
+    case 'admin-catalog': return renderAdminCatalog();
+    case 'admin-inventory': return renderAdminInventory();
+    case 'admin-quotations': return renderAdminQuotations();
+    case 'admin-invoices': return renderAdminInvoices();
+    case 'admin-payments': return renderAdminPayments();
+    case 'admin-customers': return renderAdminCustomers();
+    case 'admin-cms': return renderAdminCms();
+    case 'admin-ai': return renderAdminAI();
+    case 'staff-dashboard': return renderStaffDashboard();
+    case 'staff-schedule': return renderStaffSchedule();
+    case 'staff-prep': return renderStaffPrep();
+    case 'staff-return': return renderStaffReturn();
+    case 'owner-dashboard': return renderOwnerDashboard();
+    case 'owner-reports': return renderOwnerReports();
+    case 'owner-users': return renderOwnerUsers();
+    default: return null;
+  }
 }
 
 async function executeInternalChat(text) {
