@@ -7,7 +7,7 @@ Dokumen ini berisi langkah terstruktur untuk memindahkan **Dhanis Pro** dari lin
 ## 1. Prasyarat Server Produksi
 
 - **Web Server:** Apache `2.4+` dengan modul `mod_rewrite`, `mod_headers`, dan `mod_deflate` aktif (`AllowOverride All` pada VirtualHost/DocumentRoot). *(Catatan: bila memakai Nginx, konversi aturan `.htaccess` di bagian routing `/api/v1/*` dan blokir folder sensitif ke `location` Nginx).*
-- **PHP Runtime:** PHP `8.2+` dengan ekstensi `pdo_mysql`, `mysqli`, `curl`, `openssl`, `mbstring`, `fileinfo`, `intl`, `gd`, `zip`, `json`.
+- **PHP Runtime:** PHP `8.2+` dengan ekstensi `pdo_mysql`, `mysqli`, `curl`, `openssl`, `mbstring`, `fileinfo`, `intl`, `gd`, `zip`, `json`; utilitas `gpg` untuk backup terenkripsi.
 - **Database:** MariaDB `10.4+` / MySQL `8.0+` (`utf8mb4` / `utf8mb4_unicode_ci`).
 - **SSL/TLS & Domain:** Sertifikat HTTPS aktif (Let's Encrypt / Cloudflare SSL Full Strict) untuk `dhanisproduction.vercel.app`.
 
@@ -52,10 +52,12 @@ Hasil bundle akan dibuat di `dist/dhanis-pro-production-<timestamp>.zip` beserta
    GRANT SELECT, INSERT, UPDATE, DELETE, LOCK TABLES ON dhanis_pro.* TO 'dhanis_app_user'@'localhost';
    FLUSH PRIVILEGES;
    ```
-2. Impor skema, migrasi operasional, dan katalog dasar:
+2. Impor skema, seluruh migrasi operasional, privasi, dan katalog dasar:
    ```bash
    mysql -u dhanis_app_user -p dhanis_pro < database/schema.sql
    mysql -u dhanis_app_user -p dhanis_pro < database/migrations/002_operational_and_rate_limits.sql
+   mysql -u dhanis_app_user -p dhanis_pro < database/migrations/003_cms_and_ops_upgrades.sql
+   mysql -u dhanis_app_user -p dhanis_pro < database/migrations/004_privacy_consent_and_data_requests.sql
    mysql -u dhanis_app_user -p dhanis_pro < database/seed.sql
    ```
 3. **Wajib** buat kata sandi unik yang kuat untuk akun `Owner`, `Admin`, `Staff`, dan akun uji `Customer` via environment variables (min. 12 karakter, `seed-auth-users.php` menolak kata sandi lemah saat `APP_ENV=production`):
@@ -86,5 +88,11 @@ File `.htaccess` di root proyek sudah menyiapkan aturan otomatis:
 2. Buka `http://dhanisproduction.vercel.app/` -> pastikan otomatis redirect `301` ke `https://dhanisproduction.vercel.app/`.
 3. Buka `https://dhanisproduction.vercel.app/.env`, `.../storage/`, dan `.../api/operations_service.php` -> pastikan seluruhnya mengembalikan **HTTP `403 Forbidden`**.
 4. Login sebagai `owner` dan `admin` -> pastikan cookie `DHANIS_SESSID` berstatus `Secure` + `HttpOnly`, lalu uji streaming `Dhanis AI` (`POST /api/v1/ai/stream`) dan pengajuan booking + upload bukti bayar.
-5. Jadwalkan backup harian MariaDB dengan `scripts/backup-database.sh` melalui `cron`. Simpan hasil dan checksum di lokasi terenkripsi di luar DocumentRoot, jalankan restore secara berkala ke environment terisolasi, dan pertahankan retensi minimum 30 hari.
+5. Siapkan file kunci backup acak di luar DocumentRoot dengan permission `600`, lalu pasang `DB_USERNAME`, `DB_PASSWORD`, `BACKUP_DIR`, dan `BACKUP_ENCRYPTION_KEY_FILE` melalui secret manager atau environment cron yang terlindungi. Skrip menolak backup plaintext dan membuat OpenPGP AES-256 encrypted archive dengan integrity protection serta checksum. Jadwalkan harian dengan `cron`, simpan salinan terenkripsi off-site, dan pertahankan minimum 30 hari.
+   ```bash
+   15 2 * * * /var/www/dhanisproduction/scripts/backup-database.sh >> /var/log/dhanis-backup.log 2>&1
+   ```
+   Uji restore berkala di database terisolasi: verifikasi checksum, dekripsi (`gpg --batch --pinentry-mode loopback --passphrase-file "$BACKUP_ENCRYPTION_KEY_FILE" --decrypt backup.sql.gz.gpg`) lalu `gzip -dc` dan impor SQL. Jangan simpan kunci bersama backup.
 6. Jalankan `php scripts/apply-retention.php` untuk melihat kandidat retensi. Jalankan `php scripts/apply-retention.php --apply` hanya setelah persetujuan pemilik bisnis dan lakukan backup penuh terlebih dahulu.
+7. Jalankan `php scripts/cleanup-orphaned-payment-proofs.php` untuk dry-run file bukti pembayaran yang tidak lagi direferensikan dan berumur lebih dari 24 jam. Jalankan dengan `--apply` hanya setelah review dan backup.
+8. Aktifkan MFA/2FA wajib untuk semua akun maintainer dan gunakan akun database khusus berhak minimum. Di GitHub Settings, aktifkan secret scanning, push protection, Dependabot alerts, dan branch protection `main` dengan CI + CodeQL required checks dan minimal satu review. Aktifkan notifikasi Actions agar workflow `Production health monitor` yang gagal ditindaklanjuti; workflow memeriksa homepage, kebijakan, dan API setiap 15 menit. Perlakukan workflow push berstatus `action_required` sebagai insiden konfigurasi Actions sampai admin menyetujuinya.

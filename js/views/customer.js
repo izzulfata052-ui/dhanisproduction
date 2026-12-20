@@ -64,6 +64,10 @@ export function renderRegister() {
             <label for="reg-pass" class="form-label">Kata Sandi (Minimal 8 karakter)</label>
             <input id="reg-pass" name="password" type="password" class="form-control" minlength="8" required>
           </div>
+          <label style="display:flex;gap:10px;align-items:flex-start;margin:12px 0;">
+            <input id="reg-privacy-consent" type="checkbox" required>
+            <span>Saya telah membaca dan menyetujui <a href="./privacy.html" target="_blank" rel="noopener noreferrer">Kebijakan Privasi</a>.</span>
+          </label>
           <div id="reg-error" class="form-error" hidden></div>
           <div style="display:flex;gap:8px;margin-top:16px;">
             <button type="submit" class="btn btn-primary" style="flex:1;">Buat Akun Customer</button>
@@ -86,6 +90,7 @@ export function renderUnauthorized() {
 
 export function renderCustomerAI() {
   const draftItems = state.reqDraft.items;
+  const aiPrivacyConsentStored = localStorage.getItem('dhanis-ai-privacy-consent-v2026-12-20') === 'true';
   return `
     <div class="page-header">
       <div>
@@ -149,6 +154,10 @@ export function renderCustomerAI() {
           <button type="button" id="reset-customer-ai-btn" class="btn btn-secondary" style="min-height:44px;padding:6px 10px;font-size:0.76rem;" ${state.aiCustomerLoading ? 'disabled' : ''}>Mulai Topik Baru</button>
         </div>
         <form id="customer-ai-form" class="chat-composer">
+          <label style="grid-column:1 / -1;display:flex;gap:10px;align-items:flex-start;font-size:0.8rem;">
+            <input id="customer-ai-privacy-consent" type="checkbox" ${aiPrivacyConsentStored ? 'checked' : ''}>
+            <span>Saya setuju pesan dan konteks percakapan diproses oleh layanan AI yang digunakan. Jangan masukkan kata sandi atau data pembayaran. Lihat <a href="./privacy.html" target="_blank" rel="noopener noreferrer">Kebijakan Privasi</a>.</span>
+          </label>
           <label for="customer-ai-input" class="sr-only">Tulis pertanyaan kebutuhan acara Anda</label>
           <input id="customer-ai-input" type="text" class="form-control" placeholder="Ceritakan jenis acara, perkiraan tamu, lokasi, dan daya listrik..." autocomplete="off" ${state.aiCustomerLoading ? 'disabled' : ''}>
           <button type="submit" class="btn btn-primary" ${state.aiCustomerLoading ? 'disabled' : ''}>${state.aiCustomerLoading ? 'Mengirim...' : 'Kirim'}</button>

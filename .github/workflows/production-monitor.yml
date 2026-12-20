@@ -1,0 +1,36 @@
+name: Production health monitor
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-health-monitor
+  cancel-in-progress: true
+
+jobs:
+  monitor:
+    name: Check public production endpoints
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check homepage, policies, and API health
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://dhanisproduction.vercel.app"
+          for path in "/" "/privacy.html" "/terms.html" "/api/v1/health"; do
+            response="$(curl --fail --silent --show-error --location --retry 3 --retry-delay 2 --max-time 20 \
+              --output "$RUNNER_TEMP/response" --write-out '%{http_code}' "${base}${path}")"
+            if [[ "$response" != "200" ]]; then
+              echo "::error::${path} returned HTTP ${response}"
+              exit 1
+            fi
+            if [[ "$path" == "/api/v1/health" ]]; then
+              python3 -c 'import json,sys; data=json.load(open(sys.argv[1])); assert data.get("data",{}).get("status") == "ok", "health endpoint status is not ok"' "$RUNNER_TEMP/response"
+            fi
+            echo "[PASS] ${path} returned HTTP 200"
+          done

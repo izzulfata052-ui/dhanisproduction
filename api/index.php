@@ -100,7 +100,7 @@ try {
 
         if (!$row || !$passwordOk) {
             record_rate_limit_hit($pdo, 'login_fail', 300);
-            write_audit_log($pdo, null, 'LOGIN_FAILED', 'users', strtolower($email), null, ['portal' => strtolower(trim((string)($body['portal'] ?? '')))]);
+            write_audit_log($pdo, null, 'LOGIN_FAILED', 'users', hash('sha256', strtolower($email)), null, ['portal' => strtolower(trim((string)($body['portal'] ?? '')))]);
             json_err('INVALID_CREDENTIALS', 'Email atau kata sandi tidak sesuai.', 401);
         }
 
@@ -145,6 +145,9 @@ try {
     if ($method === 'POST' && $route === '/auth/register') {
         enforce_rate_limit($pdo, 'register', 8, 900);
         $body = read_json_body(8192);
+        if (($body['privacy_accepted'] ?? false) !== true) {
+            json_err('CONSENT_REQUIRED', 'Persetujuan Kebijakan Privasi wajib diberikan untuk membuat akun.', 422);
+        }
         $fullName = mb_substr(trim((string)($body['full_name'] ?? '')), 0, 120);
         $wa = mb_substr(trim((string)($body['whatsapp'] ?? '')), 0, 32);
         $waDigits = preg_replace('/\D+/', '', $wa) ?: '';
@@ -180,9 +183,10 @@ try {
                     ':hash' => $hash,
                     ':rid' => $custRoleId,
                 ]);
+            $customerId = uuidv4();
             $pdo->prepare('INSERT INTO customers (id, user_id, full_name, organization_name, whatsapp_number, email, status) VALUES (:id, :uid, :fn, :org, :wa, :email, :st)')
                 ->execute([
-                    ':id' => uuidv4(),
+                    ':id' => $customerId,
                     ':uid' => $uid,
                     ':fn' => $fullName,
                     ':org' => mb_substr(trim((string)($body['organization'] ?? 'Individu')), 0, 120),
@@ -190,6 +194,17 @@ try {
                     ':email' => $email,
                     ':st' => 'Active',
                 ]);
+            $pdo->prepare(
+                'INSERT INTO privacy_consents (id, user_id, customer_id, document_type, document_version, ip_address)
+                 VALUES (:id, :uid, :cid, :dt, :dv, :ip)'
+            )->execute([
+                ':id' => uuidv4(),
+                ':uid' => $uid,
+                ':cid' => $customerId,
+                ':dt' => 'privacy',
+                ':dv' => '2026-12-20',
+                ':ip' => mb_substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45),
+            ]);
             write_audit_log($pdo, ['id' => $uid, 'role' => 'customer'], 'REGISTER_CUSTOMER', 'users', $uid, null, ['role' => 'customer']);
             $pdo->commit();
         } catch (Throwable $txErr) {

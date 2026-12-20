@@ -8,7 +8,7 @@ $pdo = db();
 
 $policies = [
     'audit_logs' => 2555,
-    'resolved_data_requests' => 730,
+    'resolved_data_requests' => 2555,
     'inactive_payment_proofs' => 2555,
 ];
 
@@ -42,7 +42,7 @@ if (!$apply) {
 $pdo->beginTransaction();
 try {
     $pdo->prepare("DELETE FROM audit_logs WHERE created_at < DATE_SUB(NOW(), INTERVAL 2555 DAY)")->execute();
-    $pdo->prepare("DELETE FROM data_requests WHERE status IN ('Completed', 'Rejected') AND COALESCE(processed_at, requested_at) < DATE_SUB(NOW(), INTERVAL 730 DAY)")->execute();
+    $pdo->prepare("DELETE FROM data_requests WHERE status IN ('Completed', 'Rejected') AND COALESCE(processed_at, requested_at) < DATE_SUB(NOW(), INTERVAL 2555 DAY)")->execute();
 
     $clearProof = $pdo->prepare(
         "UPDATE payments

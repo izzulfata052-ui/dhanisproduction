@@ -346,6 +346,7 @@ function ops_validate_and_store_proof(array $fileInfo): string {
         if ($width > 8000 || $height > 8000 || ($width * $height) > 40_000_000) {
             json_err('IMAGE_TOO_LARGE', 'Resolusi bukti pembayaran terlalu besar.', 422);
         }
+        $tmpPath = ops_normalize_uploaded_image($tmpPath, $mime);
     } elseif ($mime === 'application/pdf') {
         $head = file_get_contents($tmpPath, false, null, 0, 5);
         if ($head !== '%PDF-') {
@@ -361,6 +362,34 @@ function ops_validate_and_store_proof(array $fileInfo): string {
         json_err('STORAGE_WRITE_FAILED', 'Gagal menyimpan berkas bukti pembayaran ke penyimpanan aman.', 500);
     }
     return 'storage/uploads/payments/' . $safeName;
+}
+
+function ops_normalize_uploaded_image(string $sourcePath, string $mime): string {
+    if (!function_exists('imagecreatefromstring')) {
+        json_err('IMAGE_PROCESSOR_UNAVAILABLE', 'Pemrosesan gambar tidak tersedia di server.', 500);
+    }
+    $bytes = file_get_contents($sourcePath);
+    $image = is_string($bytes) ? @imagecreatefromstring($bytes) : false;
+    if (!$image) {
+        json_err('INVALID_IMAGE_CONTENT', 'Isi gambar tidak dapat diproses dengan aman.', 422);
+    }
+    $normalizedPath = tempnam(sys_get_temp_dir(), 'dhanis-image-');
+    if ($normalizedPath === false) {
+        imagedestroy($image);
+        json_err('STORAGE_WRITE_FAILED', 'Gagal menyiapkan gambar untuk penyimpanan.', 500);
+    }
+    $saved = match ($mime) {
+        'image/jpeg' => function_exists('imagejpeg') && imagejpeg($image, $normalizedPath, 88),
+        'image/png' => function_exists('imagepng') && imagepng($image, $normalizedPath, 6),
+        'image/webp' => function_exists('imagewebp') && imagewebp($image, $normalizedPath, 85),
+        default => false,
+    };
+    imagedestroy($image);
+    if (!$saved) {
+        unlink($normalizedPath);
+        json_err('IMAGE_PROCESSING_FAILED', 'Gagal menormalisasi gambar yang diunggah.', 422);
+    }
+    return $normalizedPath;
 }
 
 function ops_recalculate_invoice_totals(PDO $pdo, string $invoiceId): array {
@@ -1475,7 +1504,8 @@ function ops_handle_serve_payment_proof(PDO $pdo, string $paymentCode): never {
 
     header('Content-Type: ' . $mime);
     header('Content-Length: ' . (string)filesize($full));
-    header('Content-Disposition: inline; filename="' . preg_replace('/[^A-Za-z0-9._-]/', '_', $paymentCode) . '.' . $ext . '"');
+    $disposition = $mime === 'application/pdf' ? 'attachment' : 'inline';
+    header('Content-Disposition: ' . $disposition . '; filename="' . preg_replace('/[^A-Za-z0-9._-]/', '_', $paymentCode) . '.' . $ext . '"');
     header('X-Content-Type-Options: nosniff');
     header('Cache-Control: private, no-store');
     readfile($full);
@@ -2217,6 +2247,7 @@ function ops_save_uploaded_image(array $fileInfo, string $targetSubdir, string $
     if ($width > 8000 || $height > 8000 || ($width * $height) > 40_000_000) {
         json_err('IMAGE_TOO_LARGE', 'Resolusi gambar terlalu besar.', 422);
     }
+    $tmpPath = ops_normalize_uploaded_image($tmpPath, $mime);
 
     $cleanSubdir = trim(str_replace(['..', '\\'], ['', '/'], $targetSubdir), '/');
     $absDir = dirname(__DIR__) . '/' . $cleanSubdir;

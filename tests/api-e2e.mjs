@@ -137,6 +137,18 @@ async function main() {
     assert.equal(missingConsent.status, 422);
     assert.equal(missingConsent.json.error.code, 'CONSENT_REQUIRED');
 
+    const registrationWithoutConsent = await pub.req('/auth/register', {
+      method: 'POST',
+      body: {
+        full_name: 'QA Consent',
+        whatsapp: '081200009999',
+        email: `qa-consent-${Date.now()}@dhanispro.local`,
+        password: 'TestPass#2026'
+      }
+    });
+    assert.equal(registrationWithoutConsent.status, 422);
+    assert.equal(registrationWithoutConsent.json.error.code, 'CONSENT_REQUIRED');
+
     const unauthWs = await pub.req('/internal/workspace');
     assert.equal(unauthWs.status, 401, 'Unauthenticated internal workspace must return 401');
 
@@ -254,11 +266,12 @@ async function main() {
     const beforeUnits = avBefore.json.data.available_units;
     assert.ok(beforeUnits >= 1, `Need at least 1 LT-BEAM-PAR available before test (got ${beforeUnits})`);
 
-    const roCreate = await admin.req('/rental-orders', {
-      method: 'POST',
-      csrf: true,
-      body: { booking_code: bkCode }
-    });
+    const roRace = await Promise.all([
+      admin.req('/rental-orders', { method: 'POST', csrf: true, body: { booking_code: bkCode } }),
+      admin.req('/rental-orders', { method: 'POST', csrf: true, body: { booking_code: bkCode } })
+    ]);
+    assert.deepEqual(roRace.map((result) => result.status).sort(), [201, 409], 'Concurrent confirmations must create exactly one rental order');
+    const roCreate = roRace.find((result) => result.status === 201);
     assert.equal(roCreate.status, 201, `RO create failed: ${JSON.stringify(roCreate.json)}`);
     const roNo = roCreate.json.data.orderNumber;
     createdOrderNumber = roNo;
@@ -650,9 +663,16 @@ async function main() {
     console.log('[PASS] P0 + P1 full suite verified (manual/edit/revise/reject/cancel/resolve/photo/archive/users/realtime-401/schedule/search/CMS)');
 
     // 12. Dhanis AI Chat + SSE Streaming + Reset
+    const aiWithoutConsent = await pub.req('/ai/chat', {
+      method: 'POST',
+      body: { scope: 'customer', message: 'Saya butuh sound system.' }
+    });
+    assert.equal(aiWithoutConsent.status, 422);
+    assert.equal(aiWithoutConsent.json.error.code, 'CONSENT_REQUIRED');
+
     const aiChat = await pub.req('/ai/chat', {
       method: 'POST',
-      body: { scope: 'customer', message: 'Saya butuh sound system untuk pengajian 500 orang di Bantul.' }
+      body: { scope: 'customer', message: 'Saya butuh sound system untuk pengajian 500 orang di Bantul.', privacy_accepted: true }
     });
     assert.equal(aiChat.status, 200);
     assert.ok(aiChat.json.data.reply.length > 20);
@@ -660,7 +680,7 @@ async function main() {
     const streamRes = await fetch(`${API_BASE}/ai/stream`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-      body: JSON.stringify({ scope: 'customer', message: 'Rekomendasi paket wedding outdoor 300 tamu dengan lighting dan genset.' })
+      body: JSON.stringify({ scope: 'customer', message: 'Rekomendasi paket wedding outdoor 300 tamu dengan lighting dan genset.', privacy_accepted: true })
     });
     assert.equal(streamRes.status, 200);
     assert.ok((streamRes.headers.get('content-type') || '').includes('text/event-stream'));

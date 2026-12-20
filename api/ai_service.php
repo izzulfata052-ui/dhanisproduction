@@ -356,6 +356,29 @@ function handle_ai_reset_request(): never {
     json_ok(['reset' => true, 'scope' => $scope]);
 }
 
+function ai_require_customer_privacy_consent(PDO $pdo, array $body): void {
+    if (($body['privacy_accepted'] ?? false) !== true) {
+        json_err('CONSENT_REQUIRED', 'Persetujuan pemrosesan percakapan AI wajib diberikan.', 422);
+    }
+
+    $version = '2026-12-20';
+    if (($_SESSION['ai_privacy_consent_version'] ?? '') === $version) {
+        return;
+    }
+    $user = current_auth_user();
+    $pdo->prepare(
+        'INSERT INTO privacy_consents (id, user_id, document_type, document_version, ip_address)
+         VALUES (:id, :uid, :dt, :dv, :ip)'
+    )->execute([
+        ':id' => uuidv4(),
+        ':uid' => $user['id'] ?? null,
+        ':dt' => 'ai_processing',
+        ':dv' => $version,
+        ':ip' => mb_substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45),
+    ]);
+    $_SESSION['ai_privacy_consent_version'] = $version;
+}
+
 function handle_ai_chat_request(PDO $pdo): never {
     $startedAt = microtime(true);
     $body = read_json_body(32768);
@@ -366,6 +389,11 @@ function handle_ai_chat_request(PDO $pdo): never {
 
     if ($message === '' || mb_strlen($message) > 1500) {
         json_err('INVALID_MESSAGE', 'Pesan konsultasi wajib diisi (maksimal 1.500 karakter).', 422);
+    }
+    if ($scope === 'customer') {
+        ai_require_customer_privacy_consent($pdo, $body);
+    } elseif ($scope !== 'internal') {
+        json_err('INVALID_SCOPE', 'Ruang lingkup percakapan tidak valid.', 422);
     }
 
     if (!isset($_SESSION['ai_interaction_ids']) || !is_array($_SESSION['ai_interaction_ids'])) {
@@ -917,6 +945,11 @@ function handle_ai_stream_request(PDO $pdo): never {
 
     if ($message === '' || mb_strlen($message) > 1500) {
         json_err('INVALID_MESSAGE', 'Pesan konsultasi wajib diisi (maksimal 1.500 karakter).', 422);
+    }
+    if ($scope === 'customer') {
+        ai_require_customer_privacy_consent($pdo, $body);
+    } elseif ($scope !== 'internal') {
+        json_err('INVALID_SCOPE', 'Ruang lingkup percakapan tidak valid.', 422);
     }
 
     if (!isset($_SESSION['ai_interaction_ids']) || !is_array($_SESSION['ai_interaction_ids'])) {
