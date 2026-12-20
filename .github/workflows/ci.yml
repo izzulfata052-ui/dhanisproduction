@@ -130,10 +130,10 @@ jobs:
             if mysqladmin --skip-ssl --host="$MYSQL_HOST" --user="$MYSQL_USER" ping --silent; then break; fi
             sleep 2
           done
-          mysql --skip-ssl --host="$MYSQL_HOST" --user="$MYSQL_USER" < database/schema.sql
-          mysql --skip-ssl --host="$MYSQL_HOST" --user="$MYSQL_USER" < database/migrations/002_operational_and_rate_limits.sql
-          mysql --skip-ssl --host="$MYSQL_HOST" --user="$MYSQL_USER" < database/migrations/003_cms_and_ops_upgrades.sql
-          mysql --skip-ssl --host="$MYSQL_HOST" --user="$MYSQL_USER" < database/seed.sql
+          mysql --skip-ssl --host="$MYSQL_HOST" --user="$MYSQL_USER" "$MYSQL_DATABASE" < database/schema.sql
+          mysql --skip-ssl --host="$MYSQL_HOST" --user="$MYSQL_USER" "$MYSQL_DATABASE" < database/migrations/002_operational_and_rate_limits.sql
+          mysql --skip-ssl --host="$MYSQL_HOST" --user="$MYSQL_USER" "$MYSQL_DATABASE" < database/migrations/003_cms_and_ops_upgrades.sql
+          mysql --skip-ssl --host="$MYSQL_HOST" --user="$MYSQL_USER" "$MYSQL_DATABASE" < database/seed.sql
           php scripts/seed-auth-users.php
 
       - name: Run HTTP, API, RBAC, upload, and rate-limit tests
