@@ -109,3 +109,7 @@ Deskripsi Pull Request sebaiknya mencakup:
 - Screenshot untuk perubahan visual yang signifikan.
 
 Kontributor bertanggung jawab memastikan perubahan dapat ditinjau, tidak berisi rahasia, dan tidak merusak perilaku yang sudah diverifikasi.
+
+## Melaporkan Masalah Keamanan
+
+Jangan melaporkan kerentanan melalui issue atau Pull Request publik. Ikuti petunjuk pelaporan privat di [SECURITY.md](./SECURITY.md).
