@@ -6,8 +6,35 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
+
+function loadEnvFile(filePath) {
+  if (!fs.existsSync(filePath)) return {};
+  const out = {};
+  for (const rawLine of fs.readFileSync(filePath, 'utf8').split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eq = line.indexOf('=');
+    if (eq === -1) continue;
+    const key = line.slice(0, eq).trim();
+    let val = line.slice(eq + 1).trim();
+    if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+      val = val.slice(1, -1);
+    }
+    out[key] = val;
+  }
+  return out;
+}
+
+const localEnv = {
+  ...loadEnvFile(path.join(ROOT, '.env')),
+  ...loadEnvFile(path.join(ROOT, '.env.local'))
+};
 const API_BASE = process.env.DHANIS_API_BASE || 'http://localhost/dhanis-pro/api/v1';
-const LOCAL_PASS = process.env.DHANIS_TEST_PASS || 'DhanisLocal#2026';
+const LOCAL_PASS = process.env.DHANIS_TEST_PASS || localEnv.DHANIS_TEST_PASS || '';
+if (!LOCAL_PASS) {
+  console.error('ERROR: Set DHANIS_TEST_PASS di environment variable atau berkas .env lokal sebelum menjalankan tests/api-e2e.mjs.');
+  process.exit(1);
+}
 const MYSQL_BIN = process.env.MYSQL_BIN || (process.platform === 'win32' ? 'C:\\xampp\\mysql\\bin\\mysql.exe' : 'mysql');
 const MYSQL_HOST = process.env.MYSQL_HOST || '127.0.0.1';
 const MYSQL_PORT = process.env.MYSQL_PORT || '3306';
