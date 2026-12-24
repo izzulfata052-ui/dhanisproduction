@@ -14,6 +14,9 @@ function renderOrderScheduleMeta(orderNumber) {
 // Staff views omit all pricing and financial fields to enforce strict operational RBAC.
 export function renderStaffDashboard() {
   const opsOrders = state.rentalOrders.filter((ro) => ['Confirmed', 'In Progress'].includes(ro.status));
+  const countConfirmed = state.rentalOrders.filter((ro) => ro.status === 'Confirmed').length;
+  const countInProgress = state.rentalOrders.filter((ro) => ro.status === 'In Progress').length;
+  const countCompleted = state.rentalOrders.filter((ro) => ro.status === 'Completed').length;
 
   return `
     ${renderWorkspaceNotice()}
@@ -24,13 +27,20 @@ export function renderStaffDashboard() {
       </div>
     </div>
 
+    <div class="staff-kpi-strip" role="region" aria-label="Ringkasan tugas lapangan">
+      <div class="card"><div class="spec-key">Siap Dimuat</div><div class="mono" style="font-size:1.6rem;font-weight:800;margin-top:4px;">${countConfirmed}</div></div>
+      <div class="card"><div class="spec-key">Sedang Berjalan</div><div class="mono" style="font-size:1.6rem;font-weight:800;margin-top:4px;color:var(--color-warning);">${countInProgress}</div></div>
+      <div class="card"><div class="spec-key">Selesai Kembali</div><div class="mono" style="font-size:1.6rem;font-weight:800;margin-top:4px;color:var(--color-success);">${countCompleted}</div></div>
+    </div>
+
     <div style="display:grid;gap:14px;">
       ${
         opsOrders.length === 0
           ? `<div class="state-box"><p>Tidak ada tugas operasional aktif saat ini.</p></div>`
           : opsOrders
-              .map(
-                (ro) => `
+              .map((ro) => {
+                const isRunning = ro.status === 'In Progress';
+                return `
             <article class="card">
               <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;">
                 <div>
@@ -42,12 +52,17 @@ export function renderStaffDashboard() {
                 ${statusBadge(ro.status)}
               </div>
               <div style="display:grid;gap:8px;margin-top:14px;">
-                <button type="button" class="btn btn-primary btn-lg" style="width:100%;" data-nav="staff-prep">Buka Checklist Persiapan &amp; Pengiriman</button>
+                ${
+                  isRunning
+                    ? `<button type="button" class="btn btn-primary btn-lg" style="width:100%;" data-nav="staff-return">Catat Pengembalian &amp; Cek Kondisi</button>
+                       <button type="button" class="btn btn-secondary btn-lg" style="width:100%;" data-nav="staff-prep">Lihat Checklist Persiapan</button>`
+                    : `<button type="button" class="btn btn-primary btn-lg" style="width:100%;" data-nav="staff-prep">Buka Checklist Persiapan &amp; Pengiriman</button>
+                       <button type="button" class="btn btn-secondary btn-lg" style="width:100%;" data-nav="staff-return">Catat Pengembalian &amp; Cek Kondisi</button>`
+                }
                 <button type="button" class="btn btn-secondary btn-lg" style="width:100%;" data-packing-list="${esc(ro.orderNumber)}">Cetak Surat Jalan / Packing List</button>
-                <button type="button" class="btn btn-secondary btn-lg" style="width:100%;" data-nav="staff-return">Catat Pengembalian &amp; Cek Kondisi</button>
               </div>
-            </article>`
-              )
+            </article>`;
+              })
               .join('')
       }
     </div>
@@ -106,7 +121,9 @@ export function renderStaffPrep() {
           : orders
               .map((ro) => {
                 const items = ro.items || [];
-                const allChecked = items.length > 0 && items.every((it) => ro.prepChecked?.[it.equipmentId]);
+                const checkedCount = items.filter((it) => ro.prepChecked?.[it.equipmentId]).length;
+                const pct = items.length > 0 ? Math.round((checkedCount / items.length) * 100) : 0;
+                const allChecked = items.length > 0 && checkedCount === items.length;
                 return `
                 <article class="card">
                   <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
@@ -116,14 +133,26 @@ export function renderStaffPrep() {
                     </div>
                     ${statusBadge(ro.status)}
                   </div>
+                  <div class="prep-progress-wrap">
+                    <div class="prep-progress-head">
+                      <strong>Progres Pengecekan</strong>
+                      <span class="mono">${checkedCount} / ${items.length} item siap (${pct}%)</span>
+                    </div>
+                    <div class="prep-progress-bar" aria-hidden="true">
+                      <div class="prep-progress-fill" style="width:${pct}%;"></div>
+                    </div>
+                  </div>
                   <div style="display:grid;gap:8px;margin-bottom:16px;">
                     ${items
                       .map((it) => {
                         const checked = Boolean(ro.prepChecked?.[it.equipmentId]);
                         return `
-                        <label style="display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--color-border-strong);border-radius:6px;min-height:52px;">
-                          <input type="checkbox" data-prep-ro="${esc(ro.orderNumber)}" data-prep-eq="${esc(it.equipmentId)}" ${checked ? 'checked' : ''} ${ro.dispatchedAt ? 'disabled' : ''} style="width:22px;height:22px;">
-                          <span><strong class="mono">${esc(it.sku)}</strong> | ${esc(it.name)} <strong>(x${it.qty})</strong></span>
+                        <label class="prep-item-row${checked ? ' is-checked' : ''}">
+                          <span class="prep-item-label-main">
+                            <input type="checkbox" data-prep-ro="${esc(ro.orderNumber)}" data-prep-eq="${esc(it.equipmentId)}" ${checked ? 'checked' : ''} ${ro.dispatchedAt ? 'disabled' : ''} style="width:22px;height:22px;flex-shrink:0;">
+                            <span><strong class="mono">${esc(it.sku)}</strong> | ${esc(it.name)} <strong>(x${it.qty})</strong></span>
+                          </span>
+                          <span class="badge ${checked ? 'badge-success' : 'badge-neutral'}">${checked ? 'Siap' : 'Belum'}</span>
                         </label>`;
                       })
                       .join('')}
@@ -169,14 +198,16 @@ export function renderStaffReturn() {
                 ${(ro.items || [])
                   .map((it) => {
                     const cond = it.returnCondition || ro.conditionChecks?.[it.equipmentId] || 'Layak Pakai';
+                    const flagged = cond !== 'Layak Pakai';
                     return `
-                    <div class="form-group" style="padding:12px;border:1px solid var(--color-border);border-radius:6px;">
+                    <div class="form-group return-item-card${flagged ? ' is-flagged' : ''}" data-return-card>
                       <label for="cond-${esc(ro.orderNumber)}-${esc(it.equipmentId)}" class="form-label"><span class="mono">${esc(it.sku)}</span> | ${esc(it.name)} (x${it.qty})</label>
-                      <select id="cond-${esc(ro.orderNumber)}-${esc(it.equipmentId)}" name="cond_${esc(it.equipmentId)}" class="form-control" ${ro.returnedAt ? 'disabled' : ''}>
+                      <select id="cond-${esc(ro.orderNumber)}-${esc(it.equipmentId)}" name="cond_${esc(it.equipmentId)}" class="form-control staff-cond-select" ${ro.returnedAt ? 'disabled' : ''}>
                         <option value="Layak Pakai" ${cond === 'Layak Pakai' ? 'selected' : ''}>Layak Pakai (Normal)</option>
                         <option value="Perlu Servis" ${cond === 'Perlu Servis' ? 'selected' : ''}>Perlu Servis (Catat Maintenance)</option>
                         <option value="Rusak" ${cond === 'Rusak' ? 'selected' : ''}>Rusak (Kunci dari Ketersediaan)</option>
                       </select>
+                      <span class="form-hint staff-cond-note" ${flagged ? '' : 'hidden'}>Perhatian: Unit ini otomatis masuk catatan perawatan dan dikunci dari stok siap sewa (BR-021).</span>
                     </div>`;
                   })
                   .join('')}

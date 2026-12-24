@@ -4,7 +4,7 @@ import {
   INITIAL_EQUIPMENT,
   PORTFOLIO_ITEMS
 } from '../data.js';
-import { loadStoredJson, saveStoredJson, daysBetweenInclusive, todayISO } from './utils.js';
+import { loadStoredJson, saveStoredJson, daysBetweenInclusive, todayISO, addDaysISO } from './utils.js';
 
 export const STORAGE_PREFS_KEY = 'dhanis_pro_prefs_v1';
 export const STORAGE_SESSION_KEY = 'dhanis_pro_session_v1';
@@ -12,6 +12,8 @@ export const STORAGE_SESSION_KEY = 'dhanis_pro_session_v1';
 const storedPrefs = loadStoredJson(STORAGE_PREFS_KEY, {});
 const storedSession = loadStoredJson(STORAGE_SESSION_KEY, {});
 const initialTheme = storedPrefs.theme === 'dark' ? 'dark' : 'light';
+const minToday = todayISO();
+const defaultStartDate = addDaysISO(minToday, 3);
 
 const defaultReqDraft = {
   customerName: '',
@@ -19,8 +21,8 @@ const defaultReqDraft = {
   whatsapp: '',
   eventType: 'Pengajian / Acara Komunitas',
   eventName: '',
-  startDate: '2026-12-28',
-  endDate: '2026-12-28',
+  startDate: defaultStartDate,
+  endDate: defaultStartDate,
   eventTime: '08:00 - 14:00 WIB',
   venue: '',
   venueType: 'Outdoor',
@@ -30,15 +32,29 @@ const defaultReqDraft = {
   items: []
 };
 
-const hydratedReqDraft =
+const rawHydratedDraft =
   storedSession.reqDraft && typeof storedSession.reqDraft === 'object'
     ? {
         ...defaultReqDraft,
         ...storedSession.reqDraft,
-        endDate: storedSession.reqDraft.endDate || storedSession.reqDraft.startDate || defaultReqDraft.endDate,
         items: Array.isArray(storedSession.reqDraft.items) ? storedSession.reqDraft.items : []
       }
     : defaultReqDraft;
+
+const safeStartDate =
+  /^\d{4}-\d{2}-\d{2}$/.test(String(rawHydratedDraft.startDate || '')) && rawHydratedDraft.startDate >= minToday
+    ? rawHydratedDraft.startDate
+    : defaultStartDate;
+const safeEndDate =
+  /^\d{4}-\d{2}-\d{2}$/.test(String(rawHydratedDraft.endDate || '')) && rawHydratedDraft.endDate >= safeStartDate
+    ? rawHydratedDraft.endDate
+    : safeStartDate;
+
+const hydratedReqDraft = {
+  ...rawHydratedDraft,
+  startDate: safeStartDate,
+  endDate: safeEndDate
+};
 
 export const state = {
   theme: initialTheme,
@@ -68,7 +84,7 @@ export const state = {
   mapZoom: COMPANY_INFO.mapsDefaultZoom,
   mapInteractive: true,
   detailPhotoIdx: 0,
-  detailAvailDate: '2026-12-28',
+  detailAvailDate: defaultStartDate,
   detailAvailResult: null,
   detailAvailLoading: false,
   estimator: {
@@ -88,10 +104,15 @@ export const state = {
   trackQueryWa: '',
   bookingFilter: 'all',
   bookingViewMode: 'list',
+  adminPaymentFilter: 'all',
+  ownerPeriod: 'all',
+  ownerReportStatus: 'all',
   reqStep: 1,
   reqSubmitting: false,
   reqDraft: hydratedReqDraft,
   aiCustomerState: 'Idle',
+  aiCustomerLastPrompt: '',
+  aiCustomerError: '',
   aiCustomerMessages: [
     {
       sender: 'ai',
@@ -104,15 +125,17 @@ export const state = {
   ],
   aiInternalBookingId: '',
   aiInternalState: 'Idle',
+  aiInternalLastPrompt: '',
+  aiInternalError: '',
   aiInternalMessages: [
     {
       sender: 'ai',
-      text: 'Workspace AI Internal aktif untuk peran Admin, Staff, dan Owner. Pilih nomor permintaan di panel kanan untuk merangkum kebutuhan, memeriksa ketersediaan tanggal, atau meninjau panduan gudang.',
+      text: 'Workspace AI Internal aktif untuk tim Admin. Pilih nomor permintaan di panel kanan untuk merangkum kebutuhan, memeriksa ketersediaan tanggal, atau meninjau panduan gudang.',
       sources: [],
       actionBookingId: null
     }
   ],
-  availCheckDate: '2026-12-20',
+  availCheckDate: minToday,
   availCheckEquipId: 'line-array-system',
   equipment: structuredClone(INITIAL_EQUIPMENT),
   // Operational records are hydrated strictly from MariaDB (/api/v1/internal/workspace & /api/v1/auth/my-bookings).

@@ -64,11 +64,26 @@ function renderBlogResultsInner(items) {
     </div>`;
 }
 
+function renderBlogActiveFiltersHtml() {
+  const chips = [];
+  if (state.blogCategory !== 'all') {
+    const cat = GUIDE_CATEGORIES.find((c) => c.slug === state.blogCategory);
+    chips.push(`<button type="button" class="filter-chip" id="blog-clear-cat" aria-label="Hapus topik ${esc(cat?.label || state.blogCategory)}">Topik: ${esc(cat?.label || state.blogCategory)} <span aria-hidden="true">&times;</span></button>`);
+  }
+  if (state.blogQuery.trim()) {
+    chips.push(`<button type="button" class="filter-chip" id="blog-clear-query" aria-label="Hapus kata kunci ${esc(state.blogQuery.trim())}">Cari: "${esc(state.blogQuery.trim())}" <span aria-hidden="true">&times;</span></button>`);
+  }
+  if (chips.length === 0) return '';
+  return `<div class="filter-active-bar" role="region" aria-label="Filter artikel aktif">${chips.join('')}<button type="button" class="btn btn-ghost" id="blog-reset-btn">Reset Pencarian</button></div>`;
+}
+
 export function updateBlogResultsUI() {
   const items = getFilteredGuides();
   const heading = document.getElementById('blog-results-heading');
   const body = document.getElementById('blog-results-body');
+  const activeWrap = document.getElementById('blog-active-filters');
   if (heading) heading.textContent = `Daftar Artikel & Panduan Teknis (${items.length} artikel)`;
+  if (activeWrap) activeWrap.innerHTML = renderBlogActiveFiltersHtml();
   if (body) {
     body.innerHTML = renderBlogResultsInner(items);
     pulseSwap(body);
@@ -95,10 +110,12 @@ export function renderBlog() {
         <input id="blog-search" type="search" class="form-control" value="${esc(state.blogQuery)}" placeholder="Contoh: Line Array, genset, check sound, wedding outdoor, lighting">
       </div>
       <div class="tabs-bar" style="margin-top:16px;margin-bottom:0;border-bottom:none;padding-bottom:0;" role="group" aria-label="Filter topik panduan teknis">
-        ${GUIDE_CATEGORIES.map(
-          (c) => `<button type="button" class="tab-btn" aria-pressed="${state.blogCategory === c.slug}" data-blog-cat="${esc(c.slug)}">${esc(c.label)}</button>`
-        ).join('')}
+        ${GUIDE_CATEGORIES.map((c) => {
+          const count = c.slug === 'all' ? TECHNICAL_GUIDES.length : TECHNICAL_GUIDES.filter((g) => g.category === c.slug).length;
+          return `<button type="button" class="tab-btn" aria-pressed="${state.blogCategory === c.slug}" data-blog-cat="${esc(c.slug)}">${esc(c.label)} (${count})</button>`;
+        }).join('')}
       </div>
+      <div id="blog-active-filters">${renderBlogActiveFiltersHtml()}</div>
     </div>
 
     <section aria-labelledby="blog-results-heading">

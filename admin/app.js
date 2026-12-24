@@ -5,7 +5,8 @@ import {
   formatSafeMarkdown,
   rp,
   todayISO,
-  hasLocalPhpApi
+  hasLocalPhpApi,
+  navIconSvg
 } from '../js/core/utils.js';
 import {
   state,
@@ -52,12 +53,14 @@ import {
   setFieldError,
   clearFieldErrors,
   openModal,
+  openConfirmModal,
   closeModal,
   closeDrawer,
   toggleDrawer,
   openDocumentPreview,
   openPackingListPreview,
   openCreateQuotationModal,
+  renderBrandLoader,
   dismissInitialPreloader,
   showAppLoader,
   withAppLoader
@@ -83,7 +86,8 @@ import {
 import {
   renderOwnerDashboard,
   renderOwnerReports,
-  renderOwnerUsers
+  renderOwnerUsers,
+  getFilteredOwnerInvoices
 } from './views/owner.js';
 
 const INTERNAL_ROLES = ['admin', 'staff', 'owner'];
@@ -332,7 +336,7 @@ function openManualBookingModal() {
       </div>
       <div class="form-group"><label for="mb-notes" class="form-label">Catatan Teknis</label><textarea id="mb-notes" class="form-control" rows="2"></textarea></div>
       <div id="mb-error" class="form-error" hidden></div>
-      <button type="submit" class="btn btn-primary" style="width:100%;">Simpan Booking Manual ke MariaDB</button>
+      <button type="submit" class="btn btn-primary" style="width:100%;">Simpan Booking Manual</button>
     </form>`
   );
 }
@@ -605,7 +609,7 @@ function renderNavigation() {
 
   bottomNav.innerHTML = cfg.bottom
     .map(
-      (it) => `<button type="button" class="bottom-nav-item" data-nav="${it.route}" ${state.route === it.route ? 'aria-current="page"' : ''}><span>${esc(it.label)}</span></button>`
+      (it) => `<button type="button" class="bottom-nav-item" data-nav="${it.route}" ${state.route === it.route ? 'aria-current="page"' : ''}>${navIconSvg(it.route)}<span>${esc(it.label)}</span></button>`
     )
     .join('');
 }
@@ -613,8 +617,17 @@ function renderNavigation() {
 function navigate(route, param = null, syncHash = true) {
   closeDrawer(true);
   closeModal(true);
-  const prevRoute = state.route;
   const requested = String(route || '').trim() || (hasInternalAccess() ? defaultRouteForRole(state.role) : 'login');
+
+  if (!state.authHydrated && hasLocalPhpApi()) {
+    if (isInternalRoute(requested)) {
+      state.postLoginRoute = requested;
+    }
+    state.route = requested;
+    state.routeParam = param;
+    renderApp();
+    return;
+  }
 
   if (!hasInternalAccess()) {
     state.postLoginRoute = isInternalRoute(requested) ? requested : null;
@@ -627,27 +640,17 @@ function navigate(route, param = null, syncHash = true) {
     state.route = defaultRouteForRole(state.role);
     state.routeParam = null;
   } else if (!isInternalRoute(requested) || !isRouteAllowed(requested, state.role)) {
-    state.route = requested === 'unauthorized' ? 'unauthorized' : isInternalRoute(requested) ? 'unauthorized' : defaultRouteForRole(state.role);
-    state.routeParam = param;
+    if (!appBootReady && isInternalRoute(requested)) {
+      state.route = defaultRouteForRole(state.role);
+      state.routeParam = null;
+      syncHash = true;
+    } else {
+      state.route = requested === 'unauthorized' ? 'unauthorized' : isInternalRoute(requested) ? 'unauthorized' : defaultRouteForRole(state.role);
+      state.routeParam = param;
+    }
   } else {
     state.route = requested;
     state.routeParam = param;
-  }
-
-  const shouldTransitionLoad = appBootReady && state.route !== prevRoute;
-  if (shouldTransitionLoad) {
-    if (routeSettleTimer) {
-      window.clearTimeout(routeSettleTimer);
-      routeSettleTimer = null;
-    }
-    if (activeRouteRelease) {
-      activeRouteRelease();
-      activeRouteRelease = null;
-    }
-    activeRouteRelease = showAppLoader(
-      ROUTE_LOADER_LABELS[state.route] || 'MEMUAT PORTAL INTERNAL',
-      { mode: 'route', delayMs: 0, minShowMs: 320, maxShowMs: 2200 }
-    );
   }
 
   if (syncHash) {
@@ -661,21 +664,16 @@ function navigate(route, param = null, syncHash = true) {
   const main = document.getElementById('main-content');
   if (appBootReady && main) main.focus({ preventScroll: true });
   window.scrollTo({ top: 0, behavior: 'auto' });
-
-  if (shouldTransitionLoad && activeRouteRelease) {
-    const releaseRef = activeRouteRelease;
-    routeSettleTimer = window.setTimeout(() => {
-      routeSettleTimer = null;
-      if (activeRouteRelease === releaseRef) activeRouteRelease = null;
-      releaseRef();
-    }, 40);
-  }
 }
 
 function renderApp() {
   updateDocumentTitle();
   renderNavigation();
   const main = document.getElementById('main-content');
+  if (!state.authHydrated && hasLocalPhpApi()) {
+    main.innerHTML = `<div style="max-width:480px;margin:28px auto;">${renderBrandLoader('Memeriksa sesi tim internal...', 'panel')}</div>`;
+    return;
+  }
   const routeView = hasInternalAccess()
     ? renderInternalRoute(state.route) || renderInternalRoute(defaultRouteForRole(state.role)) || renderInternalUnauthorized()
     : renderInternalLogin();
@@ -710,6 +708,8 @@ function renderInternalRoute(route) {
 
 async function executeInternalChat(text) {
   if (state.aiInternalLoading) return;
+  state.aiInternalLastPrompt = text;
+  state.aiInternalError = '';
   state.aiInternalMessages.push({ sender: 'user', text });
   const aiMsg = {
     sender: 'ai',
@@ -759,7 +759,7 @@ async function executeInternalChat(text) {
       scrollChat();
       return;
     } catch {
-      // Fallback cleanly to local deterministic internal agent.
+      state.aiInternalError = 'Koneksi AI internal terganggu. Menampilkan ringkasan lokal; silakan coba ulang.';
     }
   }
 
@@ -792,7 +792,7 @@ function bindViewEvents() {
       return;
     }
     if (!hasLocalPhpApi()) {
-      setFieldError(err, 'Autentikasi Portal Internal memerlukan server Apache + PHP + MariaDB yang aktif.');
+      setFieldError(err, 'Autentikasi Portal Internal memerlukan server API operasional yang aktif.');
       return;
     }
 
@@ -864,7 +864,7 @@ function bindViewEvents() {
 
   document.getElementById('open-add-equip-btn')?.addEventListener('click', () => {
     openModal(
-      'Tambah Peralatan Katalog (MariaDB)',
+      'Tambah Peralatan Katalog',
       `<form id="add-equip-form" novalidate>
         <div class="form-group"><label for="ae-sku" class="form-label">Kode SKU *</label><input id="ae-sku" class="form-control mono" placeholder="Contoh: SS-MON-15" required></div>
         <div class="form-group"><label for="ae-name" class="form-label">Nama Peralatan *</label><input id="ae-name" class="form-control" placeholder="Nama unit atau paket" required></div>
@@ -874,7 +874,7 @@ function bindViewEvents() {
           <div class="form-group"><label for="ae-stock" class="form-label">Total Unit *</label><input id="ae-stock" type="number" min="1" class="form-control mono" value="2" required></div>
         </div>
         <div id="ae-error" class="form-error" hidden></div>
-        <button type="submit" class="btn btn-primary" style="width:100%;">Simpan ke MariaDB</button>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Simpan Peralatan Baru</button>
       </form>`
     );
   });
@@ -886,7 +886,7 @@ function bindViewEvents() {
       return;
     }
     openModal(
-      'Catat & Verifikasi Pembayaran (MariaDB)',
+      'Catat & Verifikasi Pembayaran',
       `<form id="add-payment-form" novalidate>
         <div class="form-group">
           <label for="pay-inv" class="form-label">Pilih Invoice</label>
@@ -979,14 +979,15 @@ function bindViewEvents() {
         return;
       }
       await hydrateInternalWorkspace(null);
-      showToast(`Pengembalian ${roNo} tersimpan di MariaDB (${res.data?.maintenanceCreated || 0} maintenance dibuat).`);
+      showToast(`Pengembalian ${roNo} tersimpan (${res.data?.maintenanceCreated || 0} catatan perawatan dibuat).`);
       renderApp();
     });
   });
 
   document.getElementById('export-csv-btn')?.addEventListener('click', () => {
+    const { invoices } = getFilteredOwnerInvoices(state.ownerPeriod || 'all', state.ownerReportStatus || 'all');
     const lines = ['Invoice,Order,Acara,Total,Terverifikasi,Sisa,Status'];
-    for (const inv of state.invoices) {
+    for (const inv of invoices) {
       const m = getInvoiceMetrics(inv);
       lines.push(`"${inv.number}","${inv.orderNumber}","${String(inv.eventName || '').replace(/"/g, '""')}",${m.total},${m.verifiedPaid},${m.remaining},"${m.paymentStatus}"`);
     }
@@ -994,10 +995,10 @@ function bindViewEvents() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `laporan-dhanis-pro-${todayISO()}.csv`;
+    a.download = `laporan-dhanis-pro-${state.ownerPeriod || 'all'}-${todayISO()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast('Laporan CSV berhasil diunduh.');
+    showToast(`Laporan CSV (${invoices.length} invoice) berhasil diunduh.`);
   });
 }
 
@@ -1014,9 +1015,17 @@ document.addEventListener('click', async (e) => {
     renderNavigation();
     return;
   }
+  if (btn.id === 'retry-internal-ai-btn') {
+    if (state.aiInternalLastPrompt) {
+      executeInternalChat(state.aiInternalLastPrompt);
+    }
+    return;
+  }
   if (btn.id === 'reset-internal-ai-btn') {
     state.aiInternalMessages = [state.aiInternalMessages[0]];
     state.aiInternalState = 'Idle';
+    state.aiInternalError = '';
+    state.aiInternalLastPrompt = '';
     if (hasLocalPhpApi()) {
       apiJson('/ai/reset', {
         method: 'POST',
@@ -1061,8 +1070,25 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (btn.dataset.intSuggest) return executeInternalChat(btn.dataset.intSuggest);
+  if (btn.dataset.adminJumpStatus) {
+    state.bookingFilter = btn.dataset.adminJumpStatus;
+    state.bookingViewMode = 'list';
+    return navigate('admin-bookings');
+  }
   if (btn.dataset.bkFilter) {
     state.bookingFilter = btn.dataset.bkFilter;
+    return renderApp();
+  }
+  if (btn.dataset.payFilter) {
+    state.adminPaymentFilter = btn.dataset.payFilter;
+    return renderApp();
+  }
+  if (btn.dataset.ownerPeriod) {
+    state.ownerPeriod = btn.dataset.ownerPeriod;
+    return renderApp();
+  }
+  if (btn.dataset.ownerReportStatus) {
+    state.ownerReportStatus = btn.dataset.ownerReportStatus;
     return renderApp();
   }
   if (btn.dataset.previewDoc) {
@@ -1128,28 +1154,42 @@ document.addEventListener('click', async (e) => {
     const eqId = btn.dataset.archiveEquipment;
     const eq = state.equipment.find((x) => x.id === eqId);
     if (!eq) return;
-    if (!window.confirm(`Arsipkan peralatan ${eq.sku} (${eq.name}) dari katalog?`)) return;
-    const res = await withAppLoader('MENGARSIPKAN PRODUK', () => apiArchiveEquipment(eq.id), { mode: 'action', minShowMs: 280 });
-    if (!res.ok) {
-      showToast(res.error?.message || 'Gagal mengarsipkan peralatan.');
-      return;
-    }
-    await hydrateInternalWorkspace(null);
-    showToast(`Peralatan ${eq.sku} berhasil diarsipkan.`);
-    renderApp();
+    openConfirmModal({
+      title: `Arsipkan Peralatan (${eq.sku})`,
+      message: `Peralatan ${eq.name} akan disembunyikan dari katalog publik dan rekomendasi baru. Riwayat transaksi lama tetap tersimpan aman.`,
+      confirmLabel: 'Ya, Arsipkan',
+      danger: true,
+      onConfirm: async () => {
+        const res = await withAppLoader('MENGARSIPKAN PRODUK', () => apiArchiveEquipment(eq.id), { mode: 'action', minShowMs: 280 });
+        if (!res.ok) {
+          showToast(res.error?.message || 'Gagal mengarsipkan peralatan.');
+          return;
+        }
+        await hydrateInternalWorkspace(null);
+        showToast(`Peralatan ${eq.sku} berhasil diarsipkan.`);
+        renderApp();
+      }
+    });
     return;
   }
   if (btn.dataset.deleteCms) {
     const id = btn.dataset.deleteCms;
-    if (!window.confirm('Hapus foto dokumentasi ini dari website publik?')) return;
-    const res = await withAppLoader('MENGHAPUS DOKUMENTASI', () => apiDeletePortfolioItem(id), { mode: 'action', minShowMs: 240 });
-    if (!res.ok) {
-      showToast(res.error?.message || 'Gagal menghapus item CMS.');
-      return;
-    }
-    await hydrateInternalWorkspace(null);
-    showToast('Dokumentasi berhasil dihapus dari website publik.');
-    renderApp();
+    openConfirmModal({
+      title: 'Hapus Dokumentasi Portofolio',
+      message: 'Foto dokumentasi ini akan dihapus dari website publik. Pastikan Anda tidak lagi membutuhkannya.',
+      confirmLabel: 'Ya, Hapus Foto',
+      danger: true,
+      onConfirm: async () => {
+        const res = await withAppLoader('MENGHAPUS DOKUMENTASI', () => apiDeletePortfolioItem(id), { mode: 'action', minShowMs: 240 });
+        if (!res.ok) {
+          showToast(res.error?.message || 'Gagal menghapus item CMS.');
+          return;
+        }
+        await hydrateInternalWorkspace(null);
+        showToast('Dokumentasi berhasil dihapus dari website publik.');
+        renderApp();
+      }
+    });
     return;
   }
   if (btn.dataset.approveQt) {
@@ -1164,7 +1204,7 @@ document.addEventListener('click', async (e) => {
       return;
     }
     await hydrateInternalWorkspace(null);
-    showToast(`Quotation ${qtNo} disetujui dan tersimpan di MariaDB.`);
+    showToast(`Quotation ${qtNo} disetujui dan tersimpan.`);
     renderApp();
     return;
   }
@@ -1200,7 +1240,7 @@ document.addEventListener('click', async (e) => {
       return;
     }
     await hydrateInternalWorkspace(null);
-    showToast(`Invoice ${res.data?.number} berhasil diterbitkan di MariaDB.`);
+    showToast(`Invoice ${res.data?.number} berhasil diterbitkan.`);
     renderApp();
     return;
   }
@@ -1238,7 +1278,7 @@ document.addEventListener('click', async (e) => {
       return;
     }
     await hydrateInternalWorkspace(null);
-    showToast(`${eq.sku} diubah ke status ${nextStatus} di MariaDB.`);
+    showToast(`${eq.sku} diubah ke status ${nextStatus}.`);
     renderApp();
     return;
   }
@@ -1256,7 +1296,7 @@ document.addEventListener('click', async (e) => {
       return;
     }
     await hydrateInternalWorkspace(null);
-    showToast(`Barang keluar dikonfirmasi untuk ${roNo} di MariaDB.`);
+    showToast(`Barang keluar dikonfirmasi untuk ${roNo}.`);
     renderApp();
     return;
   }
@@ -1273,12 +1313,20 @@ document.addEventListener('click', async (e) => {
       return;
     }
     await hydrateInternalWorkspace(null);
-    showToast(`Akun ${res.data?.email} ${nextActive ? 'diaktifkan' : 'dinonaktifkan'} di MariaDB.`);
+    showToast(`Akun ${res.data?.email} ${nextActive ? 'diaktifkan' : 'dinonaktifkan'}.`);
     renderApp();
   }
 });
 
 document.addEventListener('change', async (e) => {
+  if (e.target.classList.contains('staff-cond-select')) {
+    const card = e.target.closest('[data-return-card]');
+    const note = card?.querySelector('.staff-cond-note');
+    const flagged = e.target.value !== 'Layak Pakai';
+    card?.classList.toggle('is-flagged', flagged);
+    if (note) note.hidden = !flagged;
+    return;
+  }
   if (e.target.dataset.prepRo) {
     const roNo = e.target.dataset.prepRo;
     const eqId = e.target.dataset.prepEq;
@@ -1289,7 +1337,7 @@ document.addEventListener('change', async (e) => {
     renderApp();
     const res = await apiUpdatePrepChecklist(roNo, checkedIds);
     if (!res.ok) {
-      showToast(res.error?.message || 'Gagal menyimpan checklist ke MariaDB.');
+      showToast(res.error?.message || 'Gagal menyimpan checklist persiapan.');
     }
   }
 });
@@ -1348,7 +1396,7 @@ document.addEventListener('submit', async (e) => {
     }
     closeModal();
     await hydrateInternalWorkspace(null);
-    showToast(`Peralatan ${res.data?.sku} berhasil ditambahkan ke katalog MariaDB.`);
+    showToast(`Peralatan ${res.data?.sku} berhasil ditambahkan ke katalog.`);
     renderApp();
     return;
   }

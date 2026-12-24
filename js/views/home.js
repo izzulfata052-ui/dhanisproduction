@@ -280,7 +280,11 @@ export function renderCustomerHome() {
         </div>
         <div class="hero-media-caption">
           <span id="hero-slide-caption">${esc(primaryHeroSlide.label)}</span>
-          <span class="hero-progress-track" aria-hidden="true"><span id="hero-progress-bar" class="hero-progress-bar is-running"></span></span>
+          <div class="hero-media-controls">
+            <span id="hero-slide-counter" class="hero-slide-counter">1 / ${HERO_SLIDES.length}</span>
+            <span class="hero-progress-track" aria-hidden="true"><span id="hero-progress-bar" class="hero-progress-bar is-running"></span></span>
+            <button type="button" id="hero-motion-toggle" class="motion-toggle-btn" aria-pressed="false" aria-label="Jeda pergantian foto otomatis">Jeda</button>
+          </div>
         </div>
       </div>
     </section>
@@ -456,9 +460,10 @@ export function renderCustomerHome() {
           <h2 id="brand-heading">Merek Perangkat &amp; Rekanan Acara</h2>
           <p class="page-desc">Pilih salah satu merek di bawah ini jika ingin langsung melihat unit terkait di daftar peralatan.</p>
         </div>
+        <button type="button" id="brand-ribbon-toggle" class="motion-toggle-btn" aria-pressed="${state.marqueePaused ? 'true' : 'false'}" aria-label="${state.marqueePaused ? 'Lanjutkan gerakan daftar merek' : 'Jeda gerakan daftar merek'}">${state.marqueePaused ? 'Lanjut' : 'Jeda'}</button>
       </div>
       <div class="brand-ribbon-viewport" aria-label="Logo merek perangkat dan partner acara Dhanis Production">
-        <div id="brand-ribbon-track" class="brand-ribbon-track">
+        <div id="brand-ribbon-track" class="brand-ribbon-track${state.marqueePaused ? ' is-paused' : ''}">
           <div class="brand-ribbon-group">
             ${MARQUEE_BRANDS.map((b) => renderBrandPill(b, false)).join('')}
           </div>
@@ -759,7 +764,9 @@ export function initHomeMotion() {
   const stage = document.getElementById('hero-media-stage');
   const slides = Array.from(document.querySelectorAll('#hero-media-stage .hero-bg-slide'));
   const captionEl = document.getElementById('hero-slide-caption');
+  const counterEl = document.getElementById('hero-slide-counter');
   const progressBar = document.getElementById('hero-progress-bar');
+  const toggleBtn = document.getElementById('hero-motion-toggle');
 
   if (!stage || slides.length < 2) return;
 
@@ -768,13 +775,27 @@ export function initHomeMotion() {
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  let heroManualPaused = reduced;
+
+  const syncToggleBtn = () => {
+    if (!toggleBtn) return;
+    if (reduced) {
+      toggleBtn.hidden = true;
+      return;
+    }
+    toggleBtn.hidden = false;
+    toggleBtn.setAttribute('aria-pressed', heroManualPaused ? 'true' : 'false');
+    toggleBtn.setAttribute('aria-label', heroManualPaused ? 'Lanjutkan pergantian foto otomatis' : 'Jeda pergantian foto otomatis');
+    toggleBtn.textContent = heroManualPaused ? 'Lanjut' : 'Jeda';
+  };
+
   const restartProgress = () => {
     if (!progressBar) return;
     progressBar.classList.remove('is-running', 'is-paused');
     if (reduced) return;
     void progressBar.offsetWidth;
     progressBar.classList.add('is-running');
-    if (heroPaused || document.hidden) {
+    if (heroPaused || heroManualPaused || document.hidden) {
       progressBar.classList.add('is-paused');
     }
   };
@@ -789,6 +810,9 @@ export function initHomeMotion() {
       captionEl.textContent = meta.label;
       pulseSwap(captionEl);
     }
+    if (counterEl) {
+      counterEl.textContent = `${heroSlideIdx + 1} / ${slides.length}`;
+    }
     restartProgress();
   };
 
@@ -802,7 +826,7 @@ export function initHomeMotion() {
       return;
     }
     heroSliderTimer = window.setInterval(() => {
-      if (!heroPaused && !document.hidden) {
+      if (!heroPaused && !heroManualPaused && !document.hidden) {
         goToHeroSlide(heroSlideIdx + 1);
       }
     }, 5200);
@@ -821,6 +845,16 @@ export function initHomeMotion() {
     }
   });
 
+  toggleBtn?.addEventListener('click', () => {
+    heroManualPaused = !heroManualPaused;
+    syncToggleBtn();
+    if (heroManualPaused) {
+      progressBar?.classList.add('is-paused');
+    } else if (!heroPaused && !document.hidden) {
+      progressBar?.classList.remove('is-paused');
+    }
+  });
+
   if (frame && !reduced) {
     frame.addEventListener('mouseenter', () => {
       heroPaused = true;
@@ -828,7 +862,9 @@ export function initHomeMotion() {
     });
     frame.addEventListener('mouseleave', () => {
       heroPaused = false;
-      progressBar?.classList.remove('is-paused');
+      if (!heroManualPaused && !document.hidden) {
+        progressBar?.classList.remove('is-paused');
+      }
     });
   }
 
@@ -838,16 +874,17 @@ export function initHomeMotion() {
       progressBar?.classList.add('is-paused');
       ribbonTrack?.classList.add('is-paused');
     } else {
-      if (!heroPaused && !reduced) {
+      if (!heroPaused && !heroManualPaused && !reduced) {
         progressBar?.classList.remove('is-paused');
       }
-      if (!reduced) {
+      if (!reduced && !state.marqueePaused) {
         ribbonTrack?.classList.remove('is-paused');
       }
     }
   };
   document.addEventListener('visibilitychange', heroVisibilityHandler);
 
+  syncToggleBtn();
   restartProgress();
   startAutoCycle();
 }

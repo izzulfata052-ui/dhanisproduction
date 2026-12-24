@@ -28,6 +28,7 @@ export function renderAbout() {
         </p>
         <div class="stage-cta-row" style="margin-bottom:0;">
           <button type="button" class="btn btn-primary btn-lg" data-nav="catalog">Lihat Katalog Alat</button>
+          <button type="button" class="btn btn-secondary btn-lg" data-nav="rental-request">Ajukan Permintaan Sewa</button>
           <a class="btn btn-secondary btn-lg" href="${esc(COMPANY_INFO.whatsappUrl)}" target="_blank" rel="noopener noreferrer">WhatsApp 24 Jam</a>
         </div>
       </div>

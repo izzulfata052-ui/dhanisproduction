@@ -8,6 +8,12 @@ let drawerCloseTimer = null;
 let modalCloseTimer = null;
 let activeLightboxItems = [];
 let activeLightboxIndex = 0;
+let activeConfirmCallback = null;
+
+export function isLightboxOpen() {
+  const modal = document.getElementById('modal-backdrop');
+  return Boolean(modal && !modal.hidden && activeLightboxItems.length > 0 && document.querySelector('#modal-body .lightbox-figure'));
+}
 
 const DEFAULT_PRELOADER_CAPTION =
   typeof document !== 'undefined' && document.documentElement?.dataset?.portal === 'internal'
@@ -367,6 +373,7 @@ export function closeModal(immediate = false) {
   if (immediate || prefersReducedMotion()) {
     backdrop.classList.remove('is-closing');
     backdrop.hidden = true;
+    activeConfirmCallback = null;
     return;
   }
   if (!backdrop.classList.contains('is-closing')) {
@@ -376,6 +383,7 @@ export function closeModal(immediate = false) {
     modalCloseTimer = null;
     backdrop.classList.remove('is-closing');
     backdrop.hidden = true;
+    activeConfirmCallback = null;
   }, 140);
 }
 
@@ -468,8 +476,43 @@ export function openLightbox(items, startIndex = 0, modalHeading = 'Pratinjau Do
 
 export function stepLightbox(delta) {
   if (activeLightboxItems.length <= 1) return;
-  activeLightboxIndex = (activeLightboxIndex + Number(delta) + activeLightboxItems.length) % activeLightboxItems.length;
-  document.getElementById('modal-body').innerHTML = buildLightboxBody(activeLightboxItems, activeLightboxIndex);
+  const dir = Number(delta);
+  activeLightboxIndex = (activeLightboxIndex + dir + activeLightboxItems.length) % activeLightboxItems.length;
+  const body = document.getElementById('modal-body');
+  if (!body) return;
+  body.innerHTML = buildLightboxBody(activeLightboxItems, activeLightboxIndex);
+  const focusBtn = body.querySelector(`[data-lightbox-step="${dir > 0 ? '1' : '-1'}"]`);
+  if (focusBtn && typeof focusBtn.focus === 'function') focusBtn.focus();
+}
+
+export function openConfirmModal({
+  title = 'Konfirmasi Tindakan',
+  message = 'Apakah Anda yakin ingin melanjutkan?',
+  confirmLabel = 'Lanjutkan',
+  cancelLabel = 'Batal',
+  danger = false,
+  onConfirm = null
+}) {
+  activeConfirmCallback = typeof onConfirm === 'function' ? onConfirm : null;
+  openModal(
+    title,
+    `<div>
+      <p style="margin:0;line-height:1.6;color:var(--color-text-secondary);max-width:60ch;">${esc(message)}</p>
+      <div class="confirm-dialog-actions">
+        <button type="button" class="btn btn-secondary" id="confirm-modal-cancel-btn">${esc(cancelLabel)}</button>
+        <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" id="confirm-modal-ok-btn">${esc(confirmLabel)}</button>
+      </div>
+    </div>`
+  );
+  const okBtn = document.getElementById('confirm-modal-ok-btn');
+  const cancelBtn = document.getElementById('confirm-modal-cancel-btn');
+  cancelBtn?.addEventListener('click', () => closeModal(), { once: true });
+  okBtn?.addEventListener('click', async () => {
+    const fn = activeConfirmCallback;
+    activeConfirmCallback = null;
+    closeModal();
+    if (fn) await fn();
+  }, { once: true });
 }
 
 export function openGuideModal(guideId) {
@@ -494,10 +537,11 @@ export function openGuideModal(guideId) {
           ${guide.categoryLabel ? `<span class="badge badge-neutral">${esc(guide.categoryLabel)}</span>` : ''}
           <span class="badge badge-neutral">Panduan Teknis Dhanis Production</span>
         </div>
-        <p style="margin:0;line-height:1.65;">${esc(guide.summary)}</p>
+        <p class="guide-modal-prose">${esc(guide.summary)}</p>
         ${highlightsHtml}
         <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid var(--color-border);">
           <button type="button" class="btn btn-primary" data-guide-ask-ai="${esc(guide.id)}">Tanyakan Topik Ini ke Dhanis AI</button>
+          <button type="button" class="btn btn-secondary" data-nav="catalog">Lihat Katalog Terkait</button>
           <a class="btn btn-secondary" href="${esc(COMPANY_INFO.whatsappUrl)}" target="_blank" rel="noopener noreferrer">Konsultasi WhatsApp</a>
         </div>
       </div>
@@ -592,7 +636,8 @@ export function openDocumentPreview(kind, id) {
         <strong>Acara &amp; Jadwal:</strong> ${bk ? `${esc(bk.eventName || bk.eventType)} | ${esc(bk.startDate)}${bk.endDate && bk.endDate !== bk.startDate ? ` s/d ${esc(bk.endDate)}` : ''} | ${esc(bk.venue)}` : '-'}<br>
         <strong>Keterangan:</strong> ${esc(extraMeta)}
       </p>
-      <table class="data-table" style="margin-bottom:14px;border:1px solid #CBD5E1;">
+      <div class="table-wrap doc-table-wrap">
+      <table class="data-table" style="margin-bottom:0;border:0;">
         <thead><tr><th>SKU</th><th>Perlengkapan</th><th>Qty</th><th>Durasi</th><th>Harga</th><th>Subtotal</th></tr></thead>
         <tbody>
           ${items
@@ -615,6 +660,7 @@ export function openDocumentPreview(kind, id) {
             .join('')}
         </tbody>
       </table>
+      </div>
       <ul class="spec-list">
         <li class="spec-row"><span>Subtotal Peralatan</span><span class="mono">${rp(sub)}</span></li>
         <li class="spec-row"><span>Biaya Tambahan</span><span class="mono">${rp(addFee)}</span></li>
@@ -664,7 +710,8 @@ export function openPackingListPreview(orderNumber) {
         <div><strong>Venue:</strong> ${esc(ro.venue || '-')} (${esc(ro.venueType || 'Outdoor')})<br><strong>PIC Kru:</strong> ${esc(leadStaff)} · <strong>Armada:</strong> ${esc(fleetVehicle)}</div>
       </div>
       <p style="font-size:0.82rem;margin:0 0 12px;"><strong>Jadwal Lapangan:</strong> ${esc(schedSummary)}</p>
-      <table class="data-table" style="margin-bottom:16px;border:1px solid #CBD5E1;">
+      <div class="table-wrap doc-table-wrap">
+      <table class="data-table" style="margin-bottom:0;border:0;">
         <thead><tr><th>No</th><th>SKU</th><th>Nama Peralatan</th><th>Qty</th><th>Cek Muat</th><th>Cek Kembali</th></tr></thead>
         <tbody>
           ${items
@@ -681,6 +728,7 @@ export function openPackingListPreview(orderNumber) {
             .join('')}
         </tbody>
       </table>
+      </div>
       <div class="packing-sign-grid">
         <div class="packing-sign-box"><strong>Koordinator Gudang</strong><div class="packing-sign-line"></div><span>Nama &amp; Tanggal</span></div>
         <div class="packing-sign-box"><strong>Driver / PIC Lapangan</strong><div class="packing-sign-line"></div><span>${esc(leadStaff !== '-' ? leadStaff : 'Nama & Tanggal')}</span></div>
@@ -745,7 +793,7 @@ export function openCreateQuotationModal(bookingCode, options = {}) {
         <textarea id="qt-terms" class="form-control">${esc(prevQt?.terms || 'Harga mencakup instalasi, pengujian audio/visual, operator standby, dan pembongkaran pasca acara. DP diperlukan untuk penguncian jadwal.')}</textarea>
       </div>
       <div id="qt-form-error" class="form-error" hidden></div>
-      <button type="submit" class="btn btn-primary" style="width:100%;margin-top:8px;">${isRevision ? 'Simpan Revisi Quotation' : 'Simpan ke MariaDB & Kirim Quotation'}</button>
+      <button type="submit" class="btn btn-primary" style="width:100%;margin-top:8px;">${isRevision ? 'Simpan Revisi Quotation' : 'Simpan & Kirim Quotation'}</button>
     </form>`
   );
 }
@@ -828,7 +876,7 @@ export function openLegalModal(kind) {
 
 export function renderWorkspaceNotice() {
   if (state.workspaceLoading) {
-    return `<div class="workspace-banner">${renderBrandLoader('Memuat data operasional terbaru dari database MariaDB...', 'panel')}</div>`;
+    return `<div class="workspace-banner">${renderBrandLoader('Memuat data operasional terbaru...', 'panel')}</div>`;
   }
   if (state.workspaceError) {
     return `<div class="alert alert-error workspace-banner" role="alert"><span>${esc(state.workspaceError)}</span><button type="button" id="retry-workspace-btn" class="btn btn-secondary">Muat Ulang Data</button></div>`;

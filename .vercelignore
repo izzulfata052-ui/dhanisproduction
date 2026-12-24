@@ -8,11 +8,13 @@ tests/
 storage/
 docs/
 .agents/
+.codex/
 .impeccable/
 anti-slop/
 backups/
 dist/
 logs/
+tmp/
 live-captures/
 .vercel/
 .github/

@@ -102,7 +102,7 @@ function renderMonthlyCalendarHtml() {
             return `
               <button type="button" class="${classes}" data-cal-day="${esc(c.iso)}" aria-pressed="${c.iso === selected}">
                 <span class="admin-cal-day-num mono">${c.day}</span>
-                ${evs.length > 0 ? `<span class="badge ${evs.length >= 2 ? 'badge-warning' : 'badge-info'} admin-cal-badge">${evs.length} event</span>` : ''}
+                ${evs.length > 0 ? `<span class="badge ${evs.length >= 2 ? 'badge-warning' : 'badge-info'} admin-cal-badge" aria-label="${evs.length} event"><span class="cal-badge-full">${evs.length} event</span><span class="cal-badge-short" aria-hidden="true">${evs.length}</span></span>` : ''}
               </button>`;
           })
           .join('')}
@@ -149,7 +149,9 @@ export function renderAdminDashboard() {
         <h1>Dashboard Administrator</h1>
         <p class="page-desc">Antrean permintaan masuk, penawaran harga, penagihan, dan ketersediaan alat.</p>
       </div>
-      <div class="page-actions">
+      <div class="page-actions" style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary" id="open-manual-booking-btn">+ Booking Manual</button>
+        <button type="button" class="btn btn-secondary" data-nav="admin-inventory">Cek Stok Tanggal</button>
         <button type="button" class="btn btn-secondary" data-nav="admin-ai">Buka AI Workspace</button>
         <button type="button" class="btn btn-primary" data-nav="admin-bookings">Proses Permintaan Masuk</button>
       </div>
@@ -159,12 +161,12 @@ export function renderAdminDashboard() {
       <div class="card">
         <div class="spec-key">Permintaan Baru (Submitted)</div>
         <div style="font-size:1.75rem;font-weight:800;font-variant-numeric:tabular-nums;margin:6px 0;">${submitted}</div>
-        <button type="button" class="btn btn-ghost" style="padding:8px 12px;" data-nav="admin-bookings">Tinjau antrean</button>
+        <button type="button" class="btn btn-ghost" style="padding:8px 12px;" data-admin-jump-status="Submitted">Tinjau antrean</button>
       </div>
       <div class="card">
         <div class="spec-key">Penawaran Disetujui (Siap Konfirmasi)</div>
         <div style="font-size:1.75rem;font-weight:800;font-variant-numeric:tabular-nums;margin:6px 0;">${approved}</div>
-        <button type="button" class="btn btn-ghost" style="padding:8px 12px;" data-nav="admin-bookings">Konfirmasi &amp; kunci stok</button>
+        <button type="button" class="btn btn-ghost" style="padding:8px 12px;" data-admin-jump-status="Approved">Konfirmasi &amp; kunci stok</button>
       </div>
       <div class="card">
         <div class="spec-key">Invoice Menunggu Pelunasan / DP</div>
@@ -222,7 +224,7 @@ export function renderAdminBookings() {
     <div class="page-header">
       <div>
         <h1>Manajemen Permintaan &amp; Booking</h1>
-        <p class="page-desc">Alur proses sewa: Masuk -> Penawaran Dikirim -> Disetujui Klien -> Jadwal Terkunci -> Berjalan -> Selesai.</p>
+        <p class="page-desc">Alur proses sewa: Masuk &rarr; Penawaran Dikirim &rarr; Disetujui Klien &rarr; Jadwal Terkunci &rarr; Berjalan &rarr; Selesai.</p>
       </div>
       <div class="page-actions" style="display:flex;gap:8px;flex-wrap:wrap;">
         <button type="button" class="btn btn-primary" id="open-manual-booking-btn">+ Booking Manual (WA)</button>
@@ -249,9 +251,10 @@ export function renderAdminBookings() {
 
     <div class="tabs-bar" role="group" aria-label="Filter status booking">
       ${['all', 'Submitted', 'Reviewing', 'Quotation Sent', 'Approved', 'Confirmed', 'In Progress', 'Completed', 'Rejected', 'Cancelled']
-        .map(
-          (st) => `<button type="button" class="tab-btn" aria-pressed="${state.bookingFilter === st}" data-bk-filter="${st}">${st === 'all' ? 'Semua' : st}</button>`
-        )
+        .map((st) => {
+          const count = st === 'all' ? state.bookings.length : state.bookings.filter((b) => b.status === st).length;
+          return `<button type="button" class="tab-btn" aria-pressed="${state.bookingFilter === st}" data-bk-filter="${st}">${st === 'all' ? 'Semua' : st} (${count})</button>`;
+        })
         .join('')}
     </div>
 
@@ -294,20 +297,35 @@ export function renderAdminBookings() {
                             .join(', ')
                         : 'Belum ada item'
                     } | Estimasi Item: <strong class="mono">${rp(calcItemsSubtotal(items))}</strong></p>
-                    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;">
-                      ${!activeQt && ['Submitted', 'Reviewing', 'Under Review'].includes(b.status) ? `<button type="button" class="btn btn-primary" data-create-qt="${esc(b.id)}">Buat &amp; Kirim Quotation</button>` : ''}
-                      ${activeQt ? `<button type="button" class="btn btn-secondary" data-preview-doc="quotation:${esc(activeQt.number)}">Preview ${esc(activeQt.number)} (v${activeQt.version || 1})</button>` : ''}
-                      ${activeQt && !isLocked && ['Sent', 'Draft'].includes(activeQt.status) ? `<button type="button" class="btn btn-secondary" data-revise-qt="${esc(b.id)}">Revisi Quotation</button>` : ''}
-                      ${activeQt && activeQt.status === 'Sent' && b.status === 'Quotation Sent' ? `<button type="button" class="btn btn-secondary" data-approve-qt="${esc(activeQt.number)}">Tandai Disetujui Klien</button>` : ''}
-                      ${b.status === 'Approved' && !hasRo ? `<button type="button" class="btn btn-primary" data-confirm-ro="${esc(b.id)}">Konfirmasi Pesanan &amp; Kunci Stok</button>` : ''}
-                      ${hasRo && !hasInv ? `<button type="button" class="btn btn-primary" data-issue-inv="${esc(hasRo.orderNumber)}">Terbitkan Invoice</button>` : ''}
-                      ${hasInv ? `<button type="button" class="btn btn-secondary" data-preview-doc="invoice:${esc(hasInv.number)}">Lihat ${esc(hasInv.number)}</button>` : ''}
-                      ${hasRo ? `<button type="button" class="btn btn-secondary" data-schedule-order="${esc(hasRo.orderNumber)}">Atur Kru &amp; Jadwal</button>` : ''}
-                      ${hasRo ? `<button type="button" class="btn btn-secondary" data-packing-list="${esc(hasRo.orderNumber)}">Surat Jalan</button>` : ''}
-                      ${!isLocked ? `<button type="button" class="btn btn-secondary" data-edit-booking="${esc(b.id)}">Ubah</button>` : ''}
-                      ${waUrl ? `<a class="btn btn-secondary" href="${esc(waUrl)}" target="_blank" rel="noopener noreferrer">Chat WA</a>` : ''}
-                      ${!isFinal ? `<button type="button" class="btn btn-danger" data-cancel-booking="${esc(b.id)}">Tolak / Batal</button>` : ''}
-                      <button type="button" class="btn btn-ghost" data-open-ai-bk="${esc(b.id)}">AI</button>
+                    <div class="booking-action-groups">
+                      ${
+                        (!activeQt && ['Submitted', 'Reviewing', 'Under Review'].includes(b.status)) ||
+                        (b.status === 'Approved' && !hasRo) ||
+                        (hasRo && !hasInv)
+                          ? `<div class="booking-action-cluster">
+                              <span class="booking-action-cluster-label">Utama</span>
+                              ${!activeQt && ['Submitted', 'Reviewing', 'Under Review'].includes(b.status) ? `<button type="button" class="btn btn-primary" data-create-qt="${esc(b.id)}">Buat &amp; Kirim Quotation</button>` : ''}
+                              ${b.status === 'Approved' && !hasRo ? `<button type="button" class="btn btn-primary" data-confirm-ro="${esc(b.id)}">Konfirmasi Pesanan &amp; Kunci Stok</button>` : ''}
+                              ${hasRo && !hasInv ? `<button type="button" class="btn btn-primary" data-issue-inv="${esc(hasRo.orderNumber)}">Terbitkan Invoice</button>` : ''}
+                            </div>`
+                          : ''
+                      }
+                      <div class="booking-action-cluster">
+                        <span class="booking-action-cluster-label">Dokumen</span>
+                        ${activeQt ? `<button type="button" class="btn btn-secondary" data-preview-doc="quotation:${esc(activeQt.number)}">Preview ${esc(activeQt.number)} (v${activeQt.version || 1})</button>` : ''}
+                        ${activeQt && !isLocked && ['Sent', 'Draft'].includes(activeQt.status) ? `<button type="button" class="btn btn-secondary" data-revise-qt="${esc(b.id)}">Revisi</button>` : ''}
+                        ${activeQt && activeQt.status === 'Sent' && b.status === 'Quotation Sent' ? `<button type="button" class="btn btn-secondary" data-approve-qt="${esc(activeQt.number)}">Tandai Disetujui Klien</button>` : ''}
+                        ${hasInv ? `<button type="button" class="btn btn-secondary" data-preview-doc="invoice:${esc(hasInv.number)}">Lihat ${esc(hasInv.number)}</button>` : ''}
+                        ${hasRo ? `<button type="button" class="btn btn-secondary" data-packing-list="${esc(hasRo.orderNumber)}">Surat Jalan</button>` : ''}
+                        ${waUrl ? `<a class="btn btn-secondary" href="${esc(waUrl)}" target="_blank" rel="noopener noreferrer">Chat WA</a>` : ''}
+                      </div>
+                      <div class="booking-action-cluster">
+                        <span class="booking-action-cluster-label">Atur</span>
+                        ${hasRo ? `<button type="button" class="btn btn-secondary" data-schedule-order="${esc(hasRo.orderNumber)}">Atur Kru &amp; Jadwal</button>` : ''}
+                        ${!isLocked ? `<button type="button" class="btn btn-secondary" data-edit-booking="${esc(b.id)}">Ubah</button>` : ''}
+                        <button type="button" class="btn btn-ghost" data-open-ai-bk="${esc(b.id)}">Ringkas AI</button>
+                        ${!isFinal ? `<button type="button" class="btn btn-danger" data-cancel-booking="${esc(b.id)}">Tolak / Batal</button>` : ''}
+                      </div>
                     </div>
                   </article>`;
                     })
@@ -373,6 +391,10 @@ export function renderAdminInventory() {
     state.availCheckDate,
     state.availCheckDate
   );
+  const fleetTotal = state.equipment.reduce((s, e) => s + Number(e.totalUnits || 0), 0);
+  const fleetBuffer = state.equipment.reduce((s, e) => s + Number(e.bufferUnits || 0), 0);
+  const fleetMnt = state.equipment.reduce((s, e) => s + Number(e.maintenanceUnits || 0) + Number(e.damagedUnits || 0), 0);
+  const fleetReady = Math.max(0, fleetTotal - fleetBuffer - fleetMnt);
 
   return `
     <div class="page-header">
@@ -380,6 +402,13 @@ export function renderAdminInventory() {
         <h1>Inventaris &amp; Cek Ketersediaan Tanggal</h1>
         <p class="page-desc">Rumus stok siap pakai: Total Unit dikurangi Maintenance, Rusak, Cadangan, dan Unit Terjadwal pada tanggal acara.</p>
       </div>
+    </div>
+
+    <div class="grid-metrics">
+      <div class="card"><div class="spec-key">Total Unit Armada</div><div class="mono" style="font-size:1.5rem;font-weight:800;margin-top:4px;">${fleetTotal}</div></div>
+      <div class="card"><div class="spec-key">Siap Pakai (Standar)</div><div class="mono" style="font-size:1.5rem;font-weight:800;margin-top:4px;color:var(--color-success);">${fleetReady}</div></div>
+      <div class="card"><div class="spec-key">Unit Cadangan (Buffer)</div><div class="mono" style="font-size:1.5rem;font-weight:800;margin-top:4px;">${fleetBuffer}</div></div>
+      <div class="card"><div class="spec-key">Maintenance / Rusak</div><div class="mono" style="font-size:1.5rem;font-weight:800;margin-top:4px;color:${fleetMnt > 0 ? 'var(--color-warning)' : 'var(--color-text-primary)'};">${fleetMnt}</div></div>
     </div>
 
     <div class="card" style="margin-bottom:24px;">
@@ -542,6 +571,11 @@ export function renderAdminPayments() {
   const totalVerified = state.invoices.reduce((s, i) => s + getInvoiceMetrics(i).verifiedPaid, 0);
   const totalRemaining = Math.max(0, totalBilled - totalVerified);
   const canRecord = state.role === 'admin' || state.role === 'owner';
+  const pendingCount = state.payments.filter((p) => p.status === 'Pending').length;
+  const verifiedCount = state.payments.filter((p) => p.status === 'Verified').length;
+  const rejectedCount = state.payments.filter((p) => p.status === 'Rejected').length;
+  const payFilter = state.adminPaymentFilter || 'all';
+  const filteredPayments = payFilter === 'all' ? state.payments : state.payments.filter((p) => p.status === payFilter);
 
   return `
     <div class="page-header">
@@ -552,10 +586,17 @@ export function renderAdminPayments() {
       ${canRecord ? `<div class="page-actions"><button type="button" class="btn btn-primary" id="open-add-payment-btn">+ Catat Pembayaran</button></div>` : ''}
     </div>
 
-    <div class="grid-3" style="margin-bottom:24px;">
+    <div class="grid-3" style="margin-bottom:20px;">
       <div class="card"><div class="spec-key">Total Tagihan Invoice</div><div class="mono" style="font-size:1.4rem;font-weight:800;margin-top:4px;">${rp(totalBilled)}</div></div>
       <div class="card"><div class="spec-key">Total Pembayaran Terverifikasi</div><div class="mono" style="font-size:1.4rem;font-weight:800;margin-top:4px;color:var(--color-success);">${rp(totalVerified)}</div></div>
       <div class="card"><div class="spec-key">Sisa Belum Lunas</div><div class="mono" style="font-size:1.4rem;font-weight:800;margin-top:4px;color:var(--color-warning);">${rp(totalRemaining)}</div></div>
+    </div>
+
+    <div class="tabs-bar" role="group" aria-label="Filter status pembayaran">
+      <button type="button" class="tab-btn" aria-pressed="${payFilter === 'all'}" data-pay-filter="all">Semua (${state.payments.length})</button>
+      <button type="button" class="tab-btn" aria-pressed="${payFilter === 'Pending'}" data-pay-filter="Pending">Menunggu Verifikasi (${pendingCount})</button>
+      <button type="button" class="tab-btn" aria-pressed="${payFilter === 'Verified'}" data-pay-filter="Verified">Terverifikasi (${verifiedCount})</button>
+      <button type="button" class="tab-btn" aria-pressed="${payFilter === 'Rejected'}" data-pay-filter="Rejected">Ditolak (${rejectedCount})</button>
     </div>
 
     <div class="table-wrap">
@@ -563,9 +604,9 @@ export function renderAdminPayments() {
         <thead><tr><th>Kode</th><th>Invoice</th><th>Tahap</th><th>Nominal</th><th>Tanggal &amp; Referensi</th><th>Status</th><th>Bukti &amp; Aksi</th></tr></thead>
         <tbody>
           ${
-            state.payments.length === 0
-              ? '<tr><td colspan="7" style="text-align:center;color:var(--color-text-secondary);">Belum ada riwayat pembayaran.</td></tr>'
-              : state.payments
+            filteredPayments.length === 0
+              ? `<tr><td colspan="7" style="text-align:center;color:var(--color-text-secondary);">${state.payments.length === 0 ? 'Belum ada riwayat pembayaran.' : 'Tidak ada pembayaran pada filter status ini.'}</td></tr>`
+              : filteredPayments
                   .map(
                     (p) => `<tr>
                     <td data-label="Kode" class="mono">${esc(p.code)}</td>
@@ -716,7 +757,7 @@ export function renderAdminAI() {
             .map(
               (m, idx) => `
             <div class="chat-msg ${m.sender === 'user' ? 'chat-msg-user' : 'chat-msg-ai'}" data-int-msg-idx="${idx}">
-              <div style="font-size:0.75rem;font-weight:700;margin-bottom:4px;opacity:0.85;">${m.sender === 'user' ? 'Admin' : 'Dhanis AI Internal'}</div>
+              <div class="chat-msg-meta">${m.sender === 'user' ? 'Admin' : 'Dhanis AI Internal'}</div>
               <div class="chat-msg-content">${m.sender === 'user' ? `<div style="white-space:pre-line;">${esc(m.text)}</div>` : formatSafeMarkdown(m.text)}${m.streaming ? '<span class="chat-stream-cursor" aria-hidden="true"></span>' : ''}</div>
               ${
                 m.actionBookingId
@@ -732,13 +773,21 @@ export function renderAdminAI() {
             )
             .join('')}
         </div>
+        ${
+          state.aiInternalError
+            ? `<div class="chat-retry-row" role="alert">
+                <span>${esc(state.aiInternalError)}</span>
+                ${state.aiInternalLastPrompt ? `<button type="button" id="retry-internal-ai-btn" class="btn btn-secondary">Coba Ulang</button>` : ''}
+              </div>`
+            : ''
+        }
         <div class="chat-status-bar" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
           ${
             state.aiInternalLoading
               ? renderBrandLoader(state.aiInternalState || 'Memeriksa jadwal & menyiapkan jawaban...', 'inline')
               : `<span>Status: ${esc(state.aiInternalState === 'Idle' ? 'Siap Membantu Tim' : state.aiInternalState)}</span>`
           }
-          <button type="button" id="reset-internal-ai-btn" class="btn btn-secondary" style="min-height:44px;padding:6px 10px;font-size:0.76rem;" ${state.aiInternalLoading ? 'disabled' : ''}>Reset Topik</button>
+          <button type="button" id="reset-internal-ai-btn" class="btn btn-secondary" style="min-height:44px;padding:6px 12px;font-size:0.78rem;" ${state.aiInternalLoading ? 'disabled' : ''}>Reset Topik</button>
         </div>
         <form id="internal-ai-form" class="chat-composer">
           <label for="internal-ai-input" class="sr-only">Perintah AI Internal</label>

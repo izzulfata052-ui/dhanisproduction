@@ -72,7 +72,7 @@ function mergeEquipmentRows(rows) {
       damagedUnits: Number(row.damagedUnits ?? base.damagedUnits ?? 0),
       bufferUnits: Number(row.bufferUnits ?? base.bufferUnits ?? 0),
       publishStatus: row.publishStatus || 'Published',
-      dataOrigin: row.dataOrigin || base.dataOrigin || 'MariaDB dhanis_pro'
+      dataOrigin: row.dataOrigin || base.dataOrigin || 'Katalog Resmi Dhanis Pro'
     };
   });
 }
@@ -196,7 +196,7 @@ export async function hydrateInternalWorkspace(onUpdated, overrides = {}) {
     return true;
   } catch {
     state.workspaceLoading = false;
-    state.workspaceError = 'Koneksi ke server MariaDB terputus. Periksa jaringan lalu muat ulang data.';
+    state.workspaceError = 'Koneksi ke server operasional terputus. Periksa jaringan lalu muat ulang data.';
     if (typeof onUpdated === 'function') onUpdated();
     return false;
   }

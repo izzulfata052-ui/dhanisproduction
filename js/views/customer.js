@@ -88,6 +88,39 @@ export function renderUnauthorized() {
     </div>`;
 }
 
+const LIFECYCLE_STEPS = [
+  { key: 'Submitted', label: 'Diajukan' },
+  { key: 'Quotation Sent', label: 'Penawaran' },
+  { key: 'Approved', label: 'Disetujui' },
+  { key: 'Confirmed', label: 'Terkonfirmasi' },
+  { key: 'In Progress', label: 'Berjalan' },
+  { key: 'Completed', label: 'Selesai' }
+];
+
+function renderBookingLifecycle(status) {
+  const normalized = status === 'Reviewing' || status === 'Under Review' ? 'Submitted' : status;
+  if (normalized === 'Rejected' || normalized === 'Cancelled') {
+    return `<p class="lifecycle-next-note">Status akhir: <strong>${esc(normalized)}</strong>. Pengajuan ini tidak dilanjutkan dan stok unit tidak terkunci. Anda dapat membuat permintaan baru atau menghubungi WhatsApp Admin bila ada pertanyaan.</p>`;
+  }
+  const activeIdx = Math.max(0, LIFECYCLE_STEPS.findIndex((s) => s.key === normalized));
+  const nextHints = {
+    Submitted: 'Langkah berikutnya: Admin sedang memeriksa stok sesuai tanggal acara Anda lalu mengirim penawaran resmi.',
+    'Quotation Sent': 'Langkah berikutnya: Tinjau rincian penawaran harga dan setujui jika sudah sesuai agar jadwal dapat dikunci.',
+    Approved: 'Langkah berikutnya: Admin mengonfirmasi pesanan dan mengunci stok unit. Lakukan DP 30% sampai 50% setelah invoice terbit.',
+    Confirmed: 'Langkah berikutnya: Jadwal dan unit sudah terkunci. Pastikan sisa tagihan dilunasi pada H-0 setelah check sound.',
+    'In Progress': 'Langkah berikutnya: Unit sedang digunakan/dikirim untuk acara. Kru akan mencatat kondisi alat saat pengembalian.',
+    Completed: 'Pesanan telah selesai dan pengembalian unit tercatat. Terima kasih telah menggunakan layanan Dhanis Production.'
+  };
+  return `
+    <ol class="lifecycle-strip" aria-label="Tahapan status pesanan">
+      ${LIFECYCLE_STEPS.map((st, idx) => {
+        const cls = idx < activeIdx ? 'is-done' : idx === activeIdx ? 'is-current' : '';
+        return `<li class="lifecycle-step ${cls}"${idx === activeIdx ? ' aria-current="step"' : ''}><span class="lifecycle-step-dot" aria-hidden="true"></span><span>${esc(st.label)}</span></li>`;
+      }).join('')}
+    </ol>
+    <p class="lifecycle-next-note">${esc(nextHints[normalized] || nextHints.Submitted)}</p>`;
+}
+
 export function renderCustomerAI() {
   const draftItems = state.reqDraft.items;
   return `
@@ -108,15 +141,15 @@ export function renderCustomerAI() {
             .map(
               (m, idx) => `
             <div class="chat-msg ${m.sender === 'user' ? 'chat-msg-user' : 'chat-msg-ai'}" data-msg-idx="${idx}">
-              <div style="font-size:0.75rem;font-weight:700;margin-bottom:4px;opacity:0.85;">${m.sender === 'user' ? 'Anda' : 'Asisten Dhanis Production'}</div>
+              <div class="chat-msg-meta">${m.sender === 'user' ? 'Anda' : 'Asisten Dhanis Production'}</div>
               <div class="chat-msg-content">${m.sender === 'user' ? `<div style="white-space:pre-line;">${esc(m.text)}</div>` : formatSafeMarkdown(m.text)}${m.streaming ? '<span class="chat-stream-cursor" aria-hidden="true"></span>' : ''}</div>
               ${
                 m.recommendations && m.recommendations.length > 0
-                  ? `<div style="display:grid;gap:8px;margin-top:12px;">
+                  ? `<div class="chat-rec-list">
                       ${m.recommendations
                         .map(
                           (rec) => `
-                        <div class="card" style="padding:12px;">
+                        <div class="card chat-rec-card">
                           <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
                             <strong class="mono" style="font-size:0.8rem;">${esc(rec.equipment.sku)}</strong>
                             <span class="mono" style="font-size:0.8rem;font-weight:700;">${rp(rec.equipment.unitPrice)} x${rec.qty}</span>
@@ -144,13 +177,24 @@ export function renderCustomerAI() {
             )
             .join('')}
         </div>
+        ${
+          state.aiCustomerError
+            ? `<div class="chat-retry-row" role="alert">
+                <span>${esc(state.aiCustomerError)}</span>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  ${state.aiCustomerLastPrompt ? `<button type="button" id="retry-customer-ai-btn" class="btn btn-secondary">Coba Ulang</button>` : ''}
+                  <a class="btn btn-secondary" href="${esc(COMPANY_INFO.whatsappUrl)}" target="_blank" rel="noopener noreferrer">Chat WhatsApp</a>
+                </div>
+              </div>`
+            : ''
+        }
         <div class="chat-status-bar" id="customer-ai-status" role="status" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
           ${
             state.aiCustomerLoading
               ? renderBrandLoader(state.aiCustomerState || 'Dhanis AI sedang menyusun rekomendasi...', 'inline')
               : `<span>Status: ${esc(state.aiCustomerState === 'Idle' ? (hasLocalPhpApi() ? 'Tersambung Ke Katalog Resmi' : 'Mode Pratinjau Lokal') : state.aiCustomerState)}</span>`
           }
-          <button type="button" id="reset-customer-ai-btn" class="btn btn-secondary" style="min-height:44px;padding:6px 10px;font-size:0.76rem;" ${state.aiCustomerLoading ? 'disabled' : ''}>Mulai Topik Baru</button>
+          <button type="button" id="reset-customer-ai-btn" class="btn btn-secondary" style="min-height:44px;padding:6px 12px;font-size:0.78rem;" ${state.aiCustomerLoading ? 'disabled' : ''}>Mulai Topik Baru</button>
         </div>
         <form id="customer-ai-form" class="chat-composer">
           <label for="customer-ai-input" class="sr-only">Tulis pertanyaan kebutuhan acara Anda</label>
@@ -209,6 +253,16 @@ export function renderRentalRequest() {
       </div>
     </div>
 
+    <div class="stepper-progress" aria-label="Progres pengisian formulir">
+      <div class="stepper-progress-meta">
+        <strong>Langkah ${state.reqStep} dari 3</strong>
+        <span>${state.reqStep === 1 ? 'Detail Acara & Kontak' : state.reqStep === 2 ? 'Pemilihan Perlengkapan' : 'Tinjauan Akhir'}</span>
+      </div>
+      <div class="stepper-progress-track" aria-hidden="true">
+        <div class="stepper-progress-fill" style="width:${Math.round((state.reqStep / 3) * 100)}%;"></div>
+      </div>
+    </div>
+
     <nav class="tabs-bar" aria-label="Tahapan form permintaan">
       <button type="button" class="tab-btn" aria-current="${state.reqStep === 1 ? 'step' : 'false'}" data-req-step="1">1. Detail Acara &amp; Kontak</button>
       <button type="button" class="tab-btn" aria-current="${state.reqStep === 2 ? 'step' : 'false'}" data-req-step="2">2. Daftar Perlengkapan (${d.items.length})</button>
@@ -231,7 +285,8 @@ export function renderRentalRequest() {
           </div>
           <div class="form-group">
             <label for="req-wa" class="form-label">Nomor WhatsApp *</label>
-            <input id="req-wa" type="tel" class="form-control" value="${esc(d.whatsapp)}" placeholder="08xxxxxxxxxx" required>
+            <input id="req-wa" type="tel" class="form-control" value="${esc(d.whatsapp)}" placeholder="08xxxxxxxxxx" aria-describedby="req-wa-hint" required>
+            <span id="req-wa-hint" class="form-hint">Format: 08xx atau 628xx (9 sampai 15 digit), dipakai untuk konfirmasi dan pelacakan booking.</span>
           </div>
           <div class="form-group">
             <label for="req-event-type" class="form-label">Jenis Acara *</label>
@@ -302,7 +357,16 @@ export function renderRentalRequest() {
         </div>
         ${
           d.items.length === 0
-            ? `<div class="state-box" style="margin:16px 0;"><p>Belum ada perlengkapan dipilih. Tambahkan dari daftar di atas atau gunakan Dhanis AI Agent.</p></div>`
+            ? `<div class="state-box" style="margin:16px 0;">
+                <h3 style="font-size:1.02rem;margin:0;">Belum ada perlengkapan dipilih</h3>
+                <p class="page-desc">Tambahkan dari pilihan di atas, pilih paket cepat di bawah, atau minta rekomendasi dari Dhanis AI.</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+                  <button type="button" class="btn btn-secondary" data-quick-draft="point-source-sound">+ Point Source Sound</button>
+                  <button type="button" class="btn btn-secondary" data-quick-draft="line-array-system">+ Line Array System</button>
+                  <button type="button" class="btn btn-secondary" data-quick-draft="stage-lighting-rig">+ Stage Lighting</button>
+                  <button type="button" class="btn btn-primary" data-nav="ai-customer">Tanya Dhanis AI</button>
+                </div>
+              </div>`
             : `<div class="table-wrap" style="margin:16px 0;">
                 <table class="data-table responsive-cards">
                   <thead><tr><th>SKU</th><th>Perlengkapan</th><th>Qty</th><th>Durasi (Hari)</th><th>Harga Indikatif</th><th>Subtotal</th><th>Aksi</th></tr></thead>
@@ -344,11 +408,36 @@ export function renderRentalRequest() {
           <li class="spec-row"><span class="spec-key">Acara</span><span>${esc(d.eventName || d.eventType)} (${esc(d.venueType)}, ${esc(d.guests)} peserta)</span></li>
           <li class="spec-row"><span class="spec-key">Jadwal &amp; Durasi</span><span class="mono">${esc(d.startDate)}${effectiveEndDate !== d.startDate ? ` s/d ${esc(effectiveEndDate)}` : ''} (${spanDays} hari)</span></li>
           <li class="spec-row"><span class="spec-key">Lokasi Venue</span><span>${esc(d.venue || 'Belum diisi')}</span></li>
-          <li class="spec-row"><span class="spec-key">Jumlah Item Diminta</span><span class="mono">${d.items.length} jenis peralatan</span></li>
-          <li class="spec-row"><span class="spec-key">Estimasi Awal</span><span class="mono">${rp(estSub)}</span></li>
+          <li class="spec-row"><span class="spec-key">Estimasi Awal</span><strong class="mono">${rp(estSub)}</strong></li>
         </ul>
-        <label class="checkbox-row" style="display:flex;gap:10px;align-items:flex-start;margin-top:14px;">
-          <input id="req-privacy-consent" type="checkbox" required>
+        <h3 style="font-size:1rem;margin:16px 0 8px;">Rincian Perlengkapan Diajukan (${d.items.length > 0 ? d.items.length : 1} item)</h3>
+        ${
+          d.items.length === 0
+            ? `<div class="alert alert-warning" style="margin-bottom:12px;">Anda belum memilih unit spesifik di Langkah 2. Jika langsung dikirim, sistem menyertakan paket dasar <strong>Point Source Sound System</strong> sebagai referensi awal untuk ditinjau Admin.</div>`
+            : `<div class="table-wrap" style="margin-bottom:12px;">
+                <table class="data-table responsive-cards">
+                  <thead><tr><th>SKU</th><th>Perlengkapan</th><th>Qty</th><th>Durasi</th><th>Subtotal Indikatif</th></tr></thead>
+                  <tbody>
+                    ${d.items
+                      .map((it) => {
+                        const eq = state.equipment.find((e) => e.id === it.equipmentId);
+                        if (!eq) return '';
+                        const dur = Math.max(1, Number(it.duration || spanDays));
+                        return `<tr>
+                          <td data-label="SKU" class="mono">${esc(eq.sku)}</td>
+                          <td data-label="Perlengkapan">${esc(eq.name)}</td>
+                          <td data-label="Qty" class="mono">${it.qty}</td>
+                          <td data-label="Durasi" class="mono">${dur} hari</td>
+                          <td data-label="Subtotal" class="mono">${rp(eq.unitPrice * it.qty * dur)}</td>
+                        </tr>`;
+                      })
+                      .join('')}
+                  </tbody>
+                </table>
+              </div>`
+        }
+        <label class="checkbox-row" style="display:flex;gap:10px;align-items:flex-start;margin-top:14px;min-height:44px;">
+          <input id="req-privacy-consent" type="checkbox" required style="width:20px;height:20px;flex-shrink:0;margin-top:2px;">
           <span>Saya menyetujui <a href="./privacy.html" target="_blank" rel="noopener noreferrer">Kebijakan Privasi</a> dan <a href="./terms.html" target="_blank" rel="noopener noreferrer">Syarat &amp; Ketentuan Sewa</a> untuk pemrosesan permintaan ini.</span>
         </label>
         <div id="req-submit-error" class="form-error" hidden></div>
@@ -428,9 +517,10 @@ export function renderMyOrders() {
                   ${statusBadge(tracked.status)}
                 </div>
                 <div style="font-weight:700;margin-bottom:4px;">${esc(tracked.event_name || tracked.event_type)}</div>
-                <div style="font-size:0.84rem;color:var(--color-text-secondary);margin-bottom:8px;">
+                <div style="font-size:0.84rem;color:var(--color-text-secondary);margin-bottom:10px;">
                   Pemohon: ${esc(tracked.customer_name_masked || '-')} | Tanggal: <span class="mono">${esc(tracked.start_date)}${tracked.end_date && tracked.end_date !== tracked.start_date ? ` s/d ${esc(tracked.end_date)}` : ''}</span> | Lokasi: ${esc(tracked.venue_address)}
                 </div>
+                ${renderBookingLifecycle(tracked.status)}
                 <div style="font-size:0.84rem;margin-bottom:10px;">
                   Perlengkapan: ${(tracked.items || []).length > 0 ? tracked.items.map((it) => `${esc(it.name)} (x${it.qty})`).join(', ') : 'Akan dikonfirmasi oleh Admin'}
                 </div>
@@ -480,6 +570,7 @@ export function renderMyOrders() {
                       ${invM ? statusBadge(invM.paymentStatus) : ''}
                     </div>
                   </div>
+                  ${renderBookingLifecycle(bk.status)}
                   <p style="font-size:0.875rem;margin-bottom:12px;">Perlengkapan (${(bk.items || []).length}): ${(bk.items || [])
                     .map((it) => {
                       const eq = state.equipment.find((e) => e.id === it.equipmentId || e.sku === it.sku);
@@ -543,8 +634,12 @@ export function renderProfile() {
           <h1>Profil Akun</h1>
           <p class="page-desc">Detail kontak utama yang dipakai untuk permintaan sewa dan dokumen penawaran resmi.</p>
         </div>
+        <div class="page-actions">
+          <button type="button" class="btn btn-secondary" data-nav="my-orders">Lihat Pesanan Saya</button>
+          <button type="button" class="btn btn-primary" data-nav="rental-request">Buat Permintaan Sewa</button>
+        </div>
       </div>
-      <form id="profile-form" class="card">
+      <form id="profile-form" class="card" style="margin-bottom:16px;">
         <div class="form-group">
           <label for="prof-email" class="form-label">Email Terdaftar</label>
           <input id="prof-email" class="form-control mono" value="${esc(state.authUser.email)}" disabled>
@@ -556,6 +651,7 @@ export function renderProfile() {
         <div class="form-group">
           <label for="prof-wa" class="form-label">Nomor WhatsApp</label>
           <input id="prof-wa" class="form-control" value="${esc(state.reqDraft.whatsapp || state.authUser.phone)}" required>
+          <span class="form-hint">Perubahan kontak di sini disimpan ke draf formulir permintaan sewa perangkat ini.</span>
         </div>
         <div class="form-group">
           <label for="prof-role" class="form-label">Hak Akses Akun</label>
@@ -566,6 +662,21 @@ export function renderProfile() {
           <button type="button" class="btn btn-danger" id="logout-btn" data-action="server-logout">Keluar (Logout)</button>
         </div>
       </form>
+      <details class="card">
+        <summary style="font-weight:700;">Ganti Kata Sandi Akun</summary>
+        <form id="customer-change-pw-form" style="margin-top:14px;" novalidate>
+          <div class="form-group">
+            <label for="cust-cp-current" class="form-label">Kata Sandi Saat Ini *</label>
+            <input id="cust-cp-current" type="password" class="form-control" autocomplete="current-password" required>
+          </div>
+          <div class="form-group">
+            <label for="cust-cp-new" class="form-label">Kata Sandi Baru (Minimal 8 karakter) *</label>
+            <input id="cust-cp-new" type="password" class="form-control" autocomplete="new-password" minlength="8" required>
+          </div>
+          <div id="cust-cp-error" class="form-error" hidden></div>
+          <button type="submit" class="btn btn-primary" style="margin-top:8px;">Simpan Kata Sandi Baru</button>
+        </form>
+      </details>
     </div>`;
 }
 

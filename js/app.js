@@ -12,7 +12,8 @@ import {
   rp,
   todayISO,
   daysBetweenInclusive,
-  hasLocalPhpApi
+  hasLocalPhpApi,
+  navIconSvg
 } from './core/utils.js';
 import {
   state,
@@ -30,7 +31,8 @@ import {
   hydrateServerSession,
   performServerLogout,
   apiApproveQuotation,
-  apiUploadPaymentProof
+  apiUploadPaymentProof,
+  apiChangeOwnPassword
 } from './core/api.js';
 import {
   showToast,
@@ -41,6 +43,7 @@ import {
   toggleDrawer,
   openLightbox,
   stepLightbox,
+  isLightboxOpen,
   openGuideModal,
   openLegalModal,
   openDocumentPreview,
@@ -241,7 +244,7 @@ function renderNavigation() {
 
   bottomNav.innerHTML = cfg.bottom
     .map(
-      (it) => `<button type="button" class="bottom-nav-item" data-nav="${it.route}" ${state.route === it.route ? 'aria-current="page"' : ''}><span>${esc(it.label)}</span></button>`
+      (it) => `<button type="button" class="bottom-nav-item" data-nav="${it.route}" ${activeRoute === it.route ? 'aria-current="page"' : ''}>${navIconSvg(it.route)}<span>${esc(it.label)}</span></button>`
     )
     .join('');
 
@@ -369,13 +372,15 @@ function mapServerAiRecommendations(recs) {
         unitPrice: Number(r.unitPrice || 0)
       },
       qty: Number(r.qty || 1),
-      reason: r.reason || 'Dipilih dari katalog MariaDB sesuai skala dan jenis acara Anda.'
+      reason: r.reason || 'Dipilih dari katalog resmi Dhanis Production sesuai skala dan jenis acara Anda.'
     };
   });
 }
 
 async function executeCustomerChat(text) {
   if (state.aiCustomerLoading) return;
+  state.aiCustomerLastPrompt = text;
+  state.aiCustomerError = '';
   state.aiCustomerMessages.push({ sender: 'user', text });
   const aiMsg = {
     sender: 'ai',
@@ -439,7 +444,7 @@ async function executeCustomerChat(text) {
       scrollChat();
       return;
     } catch {
-      // Fall through cleanly to local deterministic fallback if server unavailable.
+      state.aiCustomerError = 'Koneksi konsultasi langsung sedang terganggu. Menampilkan saran dari katalog dasar; Anda bisa mencoba ulang.';
     }
   }
 
@@ -797,6 +802,28 @@ function bindViewEvents() {
     persistCustomerSession();
     showToast('Perubahan kontak draf berhasil disimpan.');
   });
+
+  document.getElementById('customer-change-pw-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = document.getElementById('cust-cp-error');
+    clearFieldErrors(e.target, err);
+    const curEl = document.getElementById('cust-cp-current');
+    const nxtEl = document.getElementById('cust-cp-new');
+    const cur = curEl.value;
+    const nxt = nxtEl.value;
+    if (!cur || nxt.length < 8) {
+      setFieldError(err, 'Masukkan kata sandi saat ini dan kata sandi baru minimal 8 karakter.', [curEl, nxtEl]);
+      return;
+    }
+    const res = await withAppLoader('MEMPERBARUI KATA SANDI', () => apiChangeOwnPassword(cur, nxt), { mode: 'action', minShowMs: 260 });
+    if (!res.ok) {
+      setFieldError(err, res.error?.message || 'Gagal mengganti kata sandi.');
+      return;
+    }
+    curEl.value = '';
+    nxtEl.value = '';
+    showToast('Kata sandi akun berhasil diperbarui.');
+  });
 }
 
 document.addEventListener('click', async (e) => {
@@ -810,7 +837,27 @@ document.addEventListener('click', async (e) => {
   if (btn.id === 'catalog-reset-btn') {
     state.catalogQuery = '';
     state.catalogCategory = 'all';
+    state.catalogSort = 'default';
     renderApp();
+    return;
+  }
+  if (btn.id === 'catalog-clear-cat') {
+    state.catalogCategory = 'all';
+    renderApp();
+    return;
+  }
+  if (btn.id === 'catalog-clear-query') {
+    state.catalogQuery = '';
+    const input = document.getElementById('cat-search');
+    if (input) input.value = '';
+    updateCatalogResultsUI();
+    return;
+  }
+  if (btn.id === 'catalog-clear-sort') {
+    state.catalogSort = 'default';
+    const sel = document.getElementById('cat-sort');
+    if (sel) sel.value = 'default';
+    updateCatalogResultsUI();
     return;
   }
   if (btn.id === 'blog-reset-btn') {
@@ -819,9 +866,38 @@ document.addEventListener('click', async (e) => {
     renderApp();
     return;
   }
+  if (btn.id === 'blog-clear-cat') {
+    state.blogCategory = 'all';
+    renderApp();
+    return;
+  }
+  if (btn.id === 'blog-clear-query') {
+    state.blogQuery = '';
+    const input = document.getElementById('blog-search');
+    if (input) input.value = '';
+    updateBlogResultsUI();
+    return;
+  }
+  if (btn.id === 'brand-ribbon-toggle') {
+    state.marqueePaused = !state.marqueePaused;
+    const track = document.getElementById('brand-ribbon-track');
+    track?.classList.toggle('is-paused', state.marqueePaused);
+    btn.setAttribute('aria-pressed', state.marqueePaused ? 'true' : 'false');
+    btn.setAttribute('aria-label', state.marqueePaused ? 'Lanjutkan gerakan daftar merek' : 'Jeda gerakan daftar merek');
+    btn.textContent = state.marqueePaused ? 'Lanjut' : 'Jeda';
+    return;
+  }
+  if (btn.id === 'retry-customer-ai-btn') {
+    if (state.aiCustomerLastPrompt) {
+      executeCustomerChat(state.aiCustomerLastPrompt);
+    }
+    return;
+  }
   if (btn.id === 'reset-customer-ai-btn') {
     state.aiCustomerMessages = [state.aiCustomerMessages[0]];
     state.aiCustomerState = 'Idle';
+    state.aiCustomerError = '';
+    state.aiCustomerLastPrompt = '';
     if (hasLocalPhpApi()) {
       apiJson('/ai/reset', {
         method: 'POST',
@@ -982,6 +1058,11 @@ document.addEventListener('click', async (e) => {
     showToast(`${eq ? eq.name : btn.dataset.addDraft} ditambahkan ke daftar kebutuhan.`);
     return renderApp();
   }
+  if (btn.dataset.quickDraft) {
+    const eq = addItemToDraft(btn.dataset.quickDraft);
+    showToast(`${eq ? eq.name : btn.dataset.quickDraft} ditambahkan ke daftar kebutuhan.`);
+    return renderApp();
+  }
   if (btn.dataset.askAiItem) {
     const eq = state.equipment.find((x) => x.id === btn.dataset.askAiItem);
     navigate('ai-customer');
@@ -1005,8 +1086,26 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (btn.dataset.reqStep) {
-    syncReqStep1();
-    state.reqStep = Number(btn.dataset.reqStep);
+    const targetStep = Number(btn.dataset.reqStep);
+    if (state.reqStep === 1 && targetStep > 1) {
+      syncReqStep1();
+      const form = document.getElementById('rental-request-form');
+      const errEl = document.getElementById('req-step1-error');
+      const waDigits = state.reqDraft.whatsapp.replace(/\D+/g, '');
+      const invalidFields = [];
+      if (!state.reqDraft.customerName) invalidFields.push(document.getElementById('req-name'));
+      if (waDigits.length < 9 || waDigits.length > 15) invalidFields.push(document.getElementById('req-wa'));
+      if (!state.reqDraft.startDate || state.reqDraft.startDate < todayISO()) invalidFields.push(document.getElementById('req-date'));
+      if (!state.reqDraft.endDate || state.reqDraft.endDate < state.reqDraft.startDate) invalidFields.push(document.getElementById('req-end-date'));
+      if (!state.reqDraft.venue) invalidFields.push(document.getElementById('req-venue'));
+      if (targetStep === 3 && invalidFields.length > 0 && form && errEl) {
+        setFieldError(errEl, 'Mohon lengkapi data wajib Langkah 1 (Nama, WhatsApp, Tanggal, dan Lokasi Venue) sebelum meninjau.', invalidFields);
+        return;
+      }
+    } else {
+      syncReqStep1();
+    }
+    state.reqStep = targetStep;
     return renderApp();
   }
   if (btn.dataset.reqRemoveIdx !== undefined) {
@@ -1037,7 +1136,7 @@ document.addEventListener('click', async (e) => {
       return;
     }
     await syncCustomerPortalData(null);
-    showToast(`Quotation ${qtNo} disetujui dan tersimpan di MariaDB.`);
+    showToast(`Quotation ${qtNo} disetujui dan tersimpan di sistem.`);
     renderApp();
   }
 });
@@ -1106,6 +1205,16 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closeModal();
     closeDrawer();
+    return;
+  }
+  if (isLightboxOpen()) {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      stepLightbox(-1);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      stepLightbox(1);
+    }
   }
 });
 document.getElementById('modal-backdrop')?.addEventListener('click', (e) => {

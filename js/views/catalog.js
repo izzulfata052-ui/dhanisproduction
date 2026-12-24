@@ -113,11 +113,30 @@ function renderCatalogResultsInner(items) {
   return `<div class="grid-3">${items.map((item) => renderProductCard(item)).join('')}</div>`;
 }
 
+function renderCatalogActiveFiltersHtml() {
+  const chips = [];
+  if (state.catalogCategory !== 'all') {
+    const cat = CATEGORIES.find((c) => c.slug === state.catalogCategory);
+    chips.push(`<button type="button" class="filter-chip" id="catalog-clear-cat" aria-label="Hapus filter kategori ${esc(cat?.name || state.catalogCategory)}">Kategori: ${esc(cat?.name || state.catalogCategory)} <span aria-hidden="true">&times;</span></button>`);
+  }
+  if (state.catalogQuery.trim()) {
+    chips.push(`<button type="button" class="filter-chip" id="catalog-clear-query" aria-label="Hapus kata kunci ${esc(state.catalogQuery.trim())}">Cari: "${esc(state.catalogQuery.trim())}" <span aria-hidden="true">&times;</span></button>`);
+  }
+  if (state.catalogSort !== 'default') {
+    const sortLabel = state.catalogSort === 'price-asc' ? 'Harga Terendah' : 'Harga Tertinggi';
+    chips.push(`<button type="button" class="filter-chip" id="catalog-clear-sort" aria-label="Hapus urutan ${esc(sortLabel)}">Urutan: ${esc(sortLabel)} <span aria-hidden="true">&times;</span></button>`);
+  }
+  if (chips.length === 0) return '';
+  return `<div class="filter-active-bar" role="region" aria-label="Filter katalog aktif">${chips.join('')}<button type="button" class="btn btn-ghost" id="catalog-reset-btn">Reset Semua Filter</button></div>`;
+}
+
 export function updateCatalogResultsUI() {
   const items = getFilteredCatalogItems();
   const heading = document.getElementById('catalog-results-heading');
   const container = document.getElementById('catalog-results-body');
+  const activeBarWrap = document.getElementById('catalog-active-filters');
   if (heading) heading.textContent = `Daftar Perlengkapan (${items.length} produk)`;
+  if (activeBarWrap) activeBarWrap.innerHTML = renderCatalogActiveFiltersHtml();
   if (container) {
     container.innerHTML = renderCatalogResultsInner(items);
     pulseSwap(container);
@@ -158,6 +177,7 @@ export function renderCatalog() {
           (c) => `<button type="button" class="tab-btn" aria-pressed="${state.catalogCategory === c.slug}" data-cat-tab="${esc(c.slug)}">${esc(c.name)}</button>`
         ).join('')}
       </div>
+      <div id="catalog-active-filters">${renderCatalogActiveFiltersHtml()}</div>
     </div>
 
     <section aria-labelledby="catalog-results-heading">
@@ -232,12 +252,15 @@ export function renderProductDetail() {
     : [{ src: item.image || './assets/images/hero/hero-banner.webp', caption: item.name }];
   const safeIdx = Math.min(state.detailPhotoIdx, gallery.length - 1);
   const activePhoto = gallery[safeIdx] || gallery[0];
+  const draftEntry = state.reqDraft.items.find((it) => it.equipmentId === item.id);
 
   return `
-    <nav aria-label="Breadcrumb" style="margin-bottom:16px;font-size:0.875rem;">
-      <button type="button" class="btn btn-ghost" data-nav="catalog" style="padding:8px 12px;">Kembali ke Katalog</button>
-      <span aria-hidden="true"> / </span>
-      <span class="mono">${esc(item.sku)}</span>
+    <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+      <ol class="breadcrumb-list">
+        <li><button type="button" class="breadcrumb-link" data-nav="catalog">Katalog</button><span aria-hidden="true">/</span></li>
+        <li><button type="button" class="breadcrumb-link" data-filter-cat="${esc(item.category)}">${esc(item.categoryLabel)}</button><span aria-hidden="true">/</span></li>
+        <li aria-current="page" class="mono">${esc(item.sku)}</li>
+      </ol>
     </nav>
 
     <div class="grid-2" style="margin-bottom:28px;">
@@ -310,8 +333,17 @@ export function renderProductDetail() {
           ${(item.inclusions || []).map((inc) => `<li>${esc(inc)}</li>`).join('')}
         </ul>
 
+        ${
+          draftEntry
+            ? `<div class="alert alert-success" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+                <span>Sudah masuk daftar kebutuhan: <strong>${esc(draftEntry.qty)} unit</strong>.</span>
+                <button type="button" class="btn btn-secondary" data-nav="rental-request">Buka Form Permintaan</button>
+              </div>`
+            : ''
+        }
+
         <div style="display:flex;flex-wrap:wrap;gap:10px;">
-          <button type="button" class="btn btn-primary btn-lg" style="flex:1;" data-add-draft="${esc(item.id)}">Tambah ke Daftar Kebutuhan</button>
+          <button type="button" class="btn btn-primary btn-lg" style="flex:1;" data-add-draft="${esc(item.id)}">${draftEntry ? '+ Tambah 1 Unit Lagi' : 'Tambah ke Daftar Kebutuhan'}</button>
           <button type="button" class="btn btn-secondary btn-lg" data-ask-ai-item="${esc(item.id)}">Tanya Soal Unit Ini</button>
         </div>
       </div>
