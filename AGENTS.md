@@ -49,3 +49,7 @@ To generate a clean production upload ZIP with SHA-256 checksum (`dist/`):
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\prepare-production.ps1
 ```
+
+## 5. Design Agent Team
+
+For website design, UX planning, interface implementation or visual review, use [the project design skill](./.agents/skills/dhanis-design-team/SKILL.md) and [team guide](./docs/design-agent-team.md). The guide maps website areas, role responsibilities and upstream design sources. For Impeccable guidance, use [the Dhanis Impeccable skill](./.agents/skills/dhanis-impeccable/SKILL.md) and the `dhanis_impeccable_designer` profile when appropriate. Codex role profiles live in `.codex/agents/`. Select roles appropriate to the task and follow the active session's delegation permissions.

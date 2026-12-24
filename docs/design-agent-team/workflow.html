@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alur kerja Dhanis Design Agent Team</title>
+  <style>
+    :root { color-scheme: light; --paper: #F6F5F1; --surface: #FFFFFF; --ink: #171614; --muted: #524F4A; --line: #66635D; --accent: #A31F24; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.6 "Source Sans 3", system-ui, sans-serif; }
+    main { max-width: 78rem; margin: auto; padding: clamp(1.25rem, 4vw, 3.5rem); }
+    h1, h2 { font-family: "Familjen Grotesk", system-ui, sans-serif; line-height: 1.15; }
+    h1 { max-width: 42ch; margin: 0 0 .75rem; font-size: clamp(2rem, 4vw, 3.4rem); letter-spacing: -.025em; }
+    h2 { margin-top: 2rem; font-size: 1.4rem; }
+    p { max-width: 70ch; }
+    figure { margin: 2rem 0; }
+    .diagram { padding: clamp(.5rem, 2vw, 1.5rem); background: var(--surface); border: 1px solid #D9D6CE; border-radius: 8px; }
+    svg { display: block; width: 100%; height: auto; }
+    figcaption { margin-top: .75rem; color: var(--muted); }
+    li { margin-block: .45rem; }
+    a { color: var(--accent); text-underline-offset: .16em; }
+    a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    @media (max-width: 48rem) { .diagram { display: none; } }
+    @media (min-width: 48.01rem) { .text-flow { max-width: 70ch; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Alur kerja tim desain Dhanis Pro</h1>
+    <p>Koordinator mengatur cakupan dan menyatukan hasil. Peneliti, desainer, implementer, dan peninjau bekerja sesuai kebutuhan halaman.</p>
+    <figure>
+      <div class="diagram">
+        <svg viewBox="0 0 1148 300" role="img" aria-labelledby="diagram-title diagram-desc" xmlns="http://www.w3.org/2000/svg">
+          <title id="diagram-title">Serah-terima pekerjaan desain</title>
+          <desc id="diagram-desc">Koordinator membuat brief, peneliti memetakan alur, desainer menyusun solusi, implementer menerapkan perubahan, peninjau memeriksa hasil, lalu koordinator menutup pekerjaan. Temuan dikembalikan ke tahap terkait bila perlu perbaikan.</desc>
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 Z" fill="#524F4A" />
+            </marker>
+          </defs>
+          <g fill="#524F4A" font-family="system-ui, sans-serif" font-size="14">
+            <text x="24" y="42">Tahap kerja dan penanggung jawab</text>
+          </g>
+          <g fill="none" stroke="#524F4A" stroke-width="2" marker-end="url(#arrow)">
+            <path d="M 184 112 H 210" />
+            <path d="M 372 112 H 398" />
+            <path d="M 560 112 H 586" />
+            <path d="M 748 112 H 774" />
+            <path d="M 936 112 H 962" />
+            <path d="M 856 160 V 242 H 480 V 162" />
+          </g>
+          <g fill="#FFFFFF" stroke="#66635D" stroke-width="1.5">
+            <rect x="24" y="64" width="160" height="96" rx="7" />
+            <rect x="212" y="64" width="160" height="96" rx="7" />
+            <rect x="400" y="64" width="160" height="96" rx="7" fill="#A31F24" stroke="#86161B" />
+            <rect x="588" y="64" width="160" height="96" rx="7" />
+            <rect x="776" y="64" width="160" height="96" rx="7" />
+            <rect x="964" y="64" width="160" height="96" rx="7" />
+          </g>
+          <g font-family="system-ui, sans-serif" text-anchor="middle" fill="#171614">
+            <g font-size="17" font-weight="700">
+              <text x="104" y="99">Brief</text>
+              <text x="292" y="99">Pemetaan</text>
+              <text x="480" y="99" fill="#FFFFFF">Desain</text>
+              <text x="668" y="99">Penerapan</text>
+              <text x="856" y="99">Peninjauan</text>
+              <text x="1044" y="99">Keputusan</text>
+            </g>
+            <g font-size="13" fill="#524F4A">
+              <text x="104" y="127">Koordinator</text>
+              <text x="292" y="127">Peneliti</text>
+              <text x="480" y="122" fill="#FFFFFF">Visual, UX, Impeccable</text>
+              <text x="480" y="140" fill="#FFFFFF">diagram</text>
+              <text x="668" y="127">Implementer</text>
+              <text x="856" y="127">Peninjau</text>
+              <text x="1044" y="127">Koordinator</text>
+            </g>
+          </g>
+          <rect x="556" y="231" width="222" height="22" fill="#FFFFFF" />
+          <text x="667" y="247" text-anchor="middle" fill="#524F4A" font-family="system-ui, sans-serif" font-size="14">Perbaiki tahap terkait</text>
+          <text x="856" y="276" text-anchor="middle" fill="#524F4A" font-family="system-ui, sans-serif" font-size="13">Jika ada temuan</text>
+        </svg>
+      </div>
+      <figcaption>Untuk tugas perencanaan, koordinator dapat melewati tahap penerapan dan meninjau spesifikasi.</figcaption>
+    </figure>
+    <section class="text-flow" aria-labelledby="flow-heading">
+      <h2 id="flow-heading">Urutan dan hasil kerja</h2>
+      <ol>
+        <li>Koordinator menetapkan tujuan, cakupan, dan kriteria penerimaan.</li>
+        <li>Peneliti memetakan perjalanan pengguna serta sumbernya.</li>
+        <li>Desainer visual, interaksi, Impeccable, dan diagram menyusun atau meninjau usulan yang relevan.</li>
+        <li>Implementer menerapkan perubahan ketika penerapan termasuk dalam tugas.</li>
+        <li>Peninjau memeriksa hasil dan mengembalikan temuan ke tahap terkait bila diperlukan.</li>
+        <li>Koordinator menyatukan hasil serta mencatat pemeriksaan dan keterbatasan.</li>
+      </ol>
+      <p><a href="../design-agent-team.md">Kembali ke panduan tim</a></p>
+    </section>
+  </main>
+</body>
+</html>

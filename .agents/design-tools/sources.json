@@ -1,0 +1,44 @@
+[
+  {
+    "id": "taste",
+    "repository": "https://github.com/Leonxlnx/taste-skill.git",
+    "revision": "bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb",
+    "sparse": "/skills/taste-skill/",
+    "entry": "skills/taste-skill/SKILL.md"
+  },
+  {
+    "id": "diagram",
+    "repository": "https://github.com/cathrynlavery/diagram-design.git",
+    "revision": "95425ddeaa260935288e498ac36f1a8a7cbd90e6",
+    "sparse": "/skills/diagram-design/",
+    "entry": "skills/diagram-design/SKILL.md"
+  },
+  {
+    "id": "understand",
+    "repository": "https://github.com/KnowifyLab/Understand-Anything.git",
+    "revision": "a8e7295a024648a918c4b6da1e3baed26c7d1a77",
+    "sparse": "/understand-anything-plugin/",
+    "entry": "understand-anything-plugin/skills/understand-domain/SKILL.md"
+  },
+  {
+    "id": "archify",
+    "repository": "https://github.com/tt-a1i/archify.git",
+    "revision": "fdca69ddb12499a0f1c9264f1857a8410bf3df49",
+    "sparse": "/archify/",
+    "entry": "archify/SKILL.md"
+  },
+  {
+    "id": "uiux",
+    "repository": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git",
+    "revision": "8509e35047841af7ea840330e6b583047bdbb724",
+    "sparse": "/.claude/skills/ui-ux-pro-max/",
+    "entry": ".claude/skills/ui-ux-pro-max/SKILL.md"
+  },
+  {
+    "id": "impeccable",
+    "repository": "https://github.com/pbakaus/impeccable.git",
+    "revision": "ba1ff6f68a9f5ac8b0ef3275214765a0ec41a83f",
+    "sparse": "/.agents/skills/impeccable/",
+    "entry": ".agents/skills/impeccable/SKILL.md"
+  }
+]

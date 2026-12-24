@@ -56,3 +56,25 @@ powershell -ExecutionPolicy Bypass -File tests\run-all.ps1
 - Jangan pernah menulis kredensial, token Vercel, `.env`, atau `GEMINI_API_KEY` ke dokumen maupun Git.
 - Jika pengguna meminta perubahan domain lagi, perbarui file aplikasi, dokumentasi, test, dan state Vercel sekaligus. Ingat bahwa rename project Vercel tidak otomatis menghapus domain `.vercel.app` lama.
 - Tinjau status Required checks pada perlindungan branch `main` di GitHub setelah workflow CI berhasil berjalan. Aktifkan aturan PR dan status check sesuai alur tim; perubahan pengaturan ini memerlukan akses administrator repository.
+
+## 6. Tim desain di ruang kerja
+
+Profil Codex berada di `.codex/agents/` dan skill proyek di `.agents/skills/`. Mulai dari [panduan Design Agent Team](./docs/design-agent-team.md) untuk pembagian peran, cakupan halaman, penyiapan sumber, dan validasi. `AGENTS.md` mengarahkan tugas desain ke panduan tersebut.
+
+Skill `$dhanis-impeccable` dan profil `dhanis_impeccable_designer` mendukung perencanaan, kritik, dan penyempurnaan UI. Sumber Impeccable tercatat di `.agents/design-tools/sources.json` dan tersedia dalam cache workspace setelah penyiapan.
+
+## 7. Peningkatan Desain Menyeluruh (Single AI Design Agent: 2026-12-25)
+
+Audit, perbaikan antarmuka, perbaikan deep-link boot `/admin/`, dan verifikasi lintas peran telah dikerjakan secara mandiri oleh satu AI Design Agent dengan acuan `DESIGN.md`, `PRODUCT.md`, `antislop` (mode `during`), serta panduan `.agents/skills/` tanpa subagent.
+
+### Keputusan Desain Utama
+- **Hierarki Tema Gelap & Warna Semantik:** Memulihkan perbedaan teks primer (`#F4F3EF`) vs sekunder (`#B9B5AE`) pada tema gelap (`styles/tokens.css`, `404.html`), dan menghapus override rata putih pada `.alert`, `.badge`, `.form-error`, dan `.btn-danger` agar status semantik tetap jelas dan lolos kontras AA/AAA (`>= 6.14:1` di gelap, `>= 6.05:1` di terang).
+- **Keterbacaan & Komponen Bersama:** Padding kanan `#right-side-nav` dibatasi ke `html[data-portal="customer"]`, bilah bawah mobile kosong disembunyikan (`.mobile-bottom-nav:empty`), tabel dokumen cetak dibungkus `.table-wrap`, `.badge` memakai `align-self: flex-start`, target sentuh `<summary>` FAQ diperbesar ke `min-height: 48px`, `.tabs-bar` mobile dibuat satu baris scrollable, dan dialog konfirmasi aksesibel (`openConfirmModal`) menggantikan `window.confirm`.
+- **Alur Publik, Pelanggan & Dhanis AI:** Label tombol login footer diselaraskan menjadi `"Masuk Akun Pelanggan"`, tombol Jeda/Lanjut ditambahkan pada hero slideshow dan ribbon merek, chip filter aktif & breadcrumb semantik ditambahkan di Katalog/Detail/Blog, progres 3 langkah + rincian item langkah 3 + checkbox persetujuan privasi ditambahkan pada form sewa, strip lifecycle 6 tahap ditambahkan pada pesanan/tracking, ganti kata sandi tersedia di profil pelanggan, dan tombol Coba Ulang ditambahkan untuk gangguan koneksi Dhanis AI.
+- **Portal Operasional Internal (Admin, Staff, Owner):** Transisi rute internal tidak lagi diblokir preloader layar penuh; guard rute `/admin/` menunggu `state.authHydrated` sebelum merender Login/403 sehingga deep-link `#staff-prep` langsung terbuka bersih; Admin mendapat KPI jump links, hitungan tab status, grup aksi kartu booking, badge kalender mobile ringkas (`<= 640px`), 4 ringkasan inventaris, dan tab filter pembayaran; Staff mendapat 3 kartu KPI, CTA adaptif status, progres checklist, dan peringatan BR-021 tanpa data harga/keuangan; Owner mendapat filter periode (`Semua`, `Bulan Ini`, `30d`, `90d`), persentase tertagih, tabel pendamping grafik kategori, filter status + baris total laporan CSV, dan ringkasan peran akun.
+- **Cache Busting:** `sw.js` dinaikkan ke `dhanis-pro-shell-v59` (di atas `v58` dari upstream `origin/main`) dengan `?v=20261225b`.
+
+### Hasil Verifikasi Tahap 1 (2026-12-25)
+- `powershell -ExecutionPolicy Bypass -File tests\run-all.ps1`: **5/5 PASS** (termasuk `privacy.html` / `terms.html` dari `origin/main` setelah rebase).
+- `python .agents/design-tools/validate.py`: **lulus** (`7 skills, 8 agents, 6 sources, 6 architecture components`).
+- Chrome DevTools MCP: 0 error console, 0 overflow (`360px`-`1440px`), deep-link `/admin/#staff-prep` langsung terbuka tanpa kilasan `HTTP 403`.

@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Peta antarmuka Dhanis Pro",
+    "locale": "en",
+    "output": "website.architecture.html",
+    "quality_profile": "standard",
+    "repository": {
+      "url": "https://github.com/izzulfata052-ui/dhanisproduction",
+      "provider": "github",
+      "revision": "821c85ae5902035a62a9e5fcfc8fd87c9e6c322c",
+      "link_mode": "local-only"
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    {
+      "id": "public", "type": "frontend", "label": "Halaman publik",
+      "sublabel": "Beranda dan katalog",
+      "sources": [{ "path": "js/views/home.js" }, { "path": "js/views/catalog.js" }, { "path": "js/views/blog.js" }]
+    },
+    {
+      "id": "customer", "type": "frontend", "label": "Ruang pelanggan",
+      "sublabel": "Permintaan dan pesanan",
+      "sources": [{ "path": "js/views/customer.js" }]
+    },
+    {
+      "id": "operations", "type": "frontend", "label": "Ruang internal",
+      "sublabel": "Admin, staf, pemilik",
+      "sources": [{ "path": "admin/views/admin.js" }, { "path": "admin/views/staff.js" }, { "path": "admin/views/owner.js" }]
+    },
+    {
+      "id": "api", "type": "backend", "label": "API operasional",
+      "sublabel": "PHP atau Node.js",
+      "sources": [{ "path": "api/index.php" }, { "path": "api/v1.mjs" }]
+    },
+    {
+      "id": "data", "type": "database", "label": "Data operasional",
+      "sublabel": "Katalog dan transaksi",
+      "sources": [{ "path": "PRODUCT.md" }, { "path": "api/_lib/ops.mjs" }]
+    },
+    {
+      "id": "assistant", "type": "backend", "label": "Dhanis AI",
+      "sublabel": "Layanan percakapan",
+      "sources": [{ "path": "js/ai-agent.js" }, { "path": "api/ai_service.php" }, { "path": "api/_lib/ai.mjs" }]
+    }
+  ],
+  "connections": [
+    { "id": "public_api", "from": "public", "to": "api", "label": "Katalog" },
+    { "id": "customer_api", "from": "customer", "to": "api", "label": "Permintaan" },
+    { "id": "operations_api", "from": "operations", "to": "api", "label": "Operasional" },
+    { "id": "api_data", "from": "api", "to": "data", "label": "Baca dan simpan", "variant": "emphasis" },
+    { "id": "api_ai", "from": "api", "to": "assistant", "label": "Percakapan" }
+  ],
+  "cards": [
+    {
+      "dot": "slate", "title": "Cakupan peta",
+      "items": ["Peta merangkum kelompok antarmuka dan hubungan utama.", "Perilaku tiap halaman diperiksa pada berkas sumber terkait."]
+    }
+  ]
+}
