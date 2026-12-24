@@ -78,3 +78,30 @@ Audit, perbaikan antarmuka, perbaikan deep-link boot `/admin/`, dan verifikasi l
 - `powershell -ExecutionPolicy Bypass -File tests\run-all.ps1`: **5/5 PASS** (termasuk `privacy.html` / `terms.html` dari `origin/main` setelah rebase).
 - `python .agents/design-tools/validate.py`: **lulus** (`7 skills, 8 agents, 6 sources, 6 architecture components`).
 - Chrome DevTools MCP: 0 error console, 0 overflow (`360px`-`1440px`), deep-link `/admin/#staff-prep` langsung terbuka tanpa kilasan `HTTP 403`.
+- Deploy Vercel `dhanis-pro-shell-v59` (`?v=20261225b`) aktif: `GET /api/v1/health` 200 (`vercel-node-postgres`), `GET /admin/` 200, 0 error console, 0 overflow Light/Dark di `https://dhanisproduction.vercel.app/`.
+
+## 8. Eksekusi Roadmap Tahap 2 sampai Tahap 4 (2026-12-25)
+
+- **Tahap 2 (Security Hardening, Backup Neon & Audit Akun):**
+  - Fallback password default di `tests/api-e2e.mjs` dihapus; test kini membaca `DHANIS_TEST_PASS` dari environment variable atau `.env`/`.env.local` (CI `.github/workflows/ci.yml` sudah mengisi `DHANIS_TEST_PASS` secara eksplisit). Placeholder kosong `DHANIS_TEST_PASS=` ditambahkan ke `.env.example`.
+  - Ditambahkan `scripts/backup-postgres.mjs` untuk ekspor read-only seluruh tabel publik Neon Postgres ke `backups/` (di-ignore Git) beserta verifikasi integritas `--verify <file>` berbasis SHA-256 dan pengecekan 8 tabel kritis.
+  - Backup diverifikasi utuh (`neon-backup-20261224-190003.json`, `152.1 KB`, `22` tabel, SHA-256 valid).
+  - Audit read-only akun Neon Postgres (`users` + `roles`, tanpa `password_hash`): 6 akun (`2` Admin aktif, `1` Owner aktif, `1` Staff aktif, `1` Customer aktif, `1` Customer nonaktif).
+  - Temuan skema: Neon Postgres memiliki `22` tabel dan **belum memiliki** tabel migrasi `004` (`privacy_consents`, `data_requests`) yang sudah diterapkan di MariaDB/PHP.
+- **Tahap 3 (Konversi Pelanggan, Blog Reader, Staf Lapangan & Vercel E2E):**
+  - `js/core/utils.js` menambahkan helper `copyTextToClipboard(text)` (`navigator.clipboard` + fallback textarea).
+  - `js/views/customer.js`, `js/core/state.js`, dan `js/app.js` menambahkan banner konfirmasi pasca pengajuan (`Salin Kode Booking`, `Konfirmasi WhatsApp`, `Tutup`) serta tombol `Salin Kode` pada hasil pelacakan dan kartu pesanan.
+  - `js/views/blog.js`, `js/views/home.js`, `js/app.js`, dan `styles/components.css` menambahkan halaman baca artikel penuh `#blog-detail/<id>` (`renderBlogDetail`) dengan breadcrumb semantik, gambar hero responsif, teks `65ch`, daftar poin utama, tag, tautan salin artikel, dan 2 panduan terkait (tanpa label estimasi waktu baca).
+  - `admin/views/staff.js` dan `admin/app.js` menambahkan filter jadwal tugas (`Semua`, `Hari Ini`, `7 Hari Ke Depan`) beserta jumlahnya dan kolom catatan kondisi opsional (`note_<equipmentId>`) saat pengembalian unit (tetap bebas dari harga/Rp/tagihan/pembayaran).
+  - Perbaikan bug `handleAiReset` di `api/_lib/ai.mjs` (`jsonOk(res, { reset: true })`).
+  - Ditambahkan suite E2E produksi `tests/vercel-e2e.mjs` untuk memverifikasi header CSP, `/admin/`, `llms.txt`, kebijakan privasi/syarat, 404 `/api/index.php`, `/api/v1/health`, katalog publik, ketersediaan inventaris, proteksi `401`, `/api/v1/ai/chat`, SSE `/api/v1/ai/stream`, dan `/api/v1/ai/reset`.
+- **Tahap 4 (Analitik Owner & Rilis `dhanis-pro-shell-v60`):**
+  - `admin/views/owner.js` menambahkan panel **Rekap Bulanan & Utilisasi Armada** (rasio unit siap sewa, unit teralokasi aktif, tingkat tertagih periode, serta tabel rekap bulanan per `YYYY-MM` dengan baris total).
+  - Cache busting dinaikkan ke `?v=20261225c` (`index.html`, `admin/index.html`, `privacy.html`, `terms.html`, `sw.js`) dan `CACHE_NAME = 'dhanis-pro-shell-v60'` di `sw.js`.
+  - Verifikasi lokal penuh sebelum push: `tests/run-all.ps1` **5/5 PASS**, `python .agents/design-tools/validate.py` lulus, 0 em-dash, 0 kebocoran finansial di `admin/views/staff.js`.
+
+### Pekerjaan Lanjutan Memerlukan Akun Eksternal / Keputusan Bisnis
+- Integrasi notifikasi WhatsApp/Email gateway resmi (mis. Fonnte/Wablas/Resend/SMTP produksi).
+- Integrasi payment gateway otomatis (Midtrans / Xendit) bila beralih dari verifikasi transfer manual.
+- Domain kustom produksi (mis. `dhanisproduction.com` / `.id`) jika diinginkan di atas `dhanisproduction.vercel.app`.
+- Penyelarasan migrasi `004` (`privacy_consents` / `data_requests`) dan endpoint `/api/v1/privacy/data-request` ke backend Vercel Node + Neon Postgres bila formulir hak data di `privacy.html` ingin diaktifkan di Vercel.

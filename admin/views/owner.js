@@ -90,6 +90,40 @@ export function renderOwnerDashboard() {
   const catEntries = Object.entries(catCounts).sort((a, b) => b[1] - a[1]);
   const totalUnitsRequested = catEntries.reduce((s, [, c]) => s + c, 0);
   const maxVal = Math.max(1, ...catEntries.map((c) => c[1]));
+  const readyUnits = Math.max(0, totalUnits - mntUnits);
+  const readyPct = totalUnits > 0 ? Math.round((readyUnits / totalUnits) * 100) : 0;
+  const activeOrders = state.rentalOrders.filter((ro) => ['Confirmed', 'In Progress'].includes(ro.status));
+  const allocatedUnits = activeOrders.reduce(
+    (sum, ro) => sum + (ro.items || []).reduce((s, it) => s + Number(it.qty || 1), 0),
+    0
+  );
+
+  const monthMap = new Map();
+  const ensureMonth = (monthKey) => {
+    if (!monthMap.has(monthKey)) {
+      monthMap.set(monthKey, { month: monthKey, bookings: 0, billed: 0, verified: 0 });
+    }
+    return monthMap.get(monthKey);
+  };
+  for (const b of bookings) {
+    const mk = String(b.startDate || b.createdAt || '').slice(0, 7);
+    if (/^\d{4}-\d{2}$/.test(mk)) ensureMonth(mk).bookings += 1;
+  }
+  for (const inv of invoices) {
+    const bk = state.bookings.find((b) => b.id === inv.bookingId);
+    const mk = String(bk?.startDate || inv.dueDate || inv.issuedAt || '').slice(0, 7);
+    if (/^\d{4}-\d{2}$/.test(mk)) {
+      const entry = ensureMonth(mk);
+      const m = getInvoiceMetrics(inv);
+      entry.billed += m.total;
+      entry.verified += m.verifiedPaid;
+    }
+  }
+  const monthlyRows = [...monthMap.values()].sort((a, b) => b.month.localeCompare(a.month));
+  const monthlySumBk = monthlyRows.reduce((s, r) => s + r.bookings, 0);
+  const monthlySumBilled = monthlyRows.reduce((s, r) => s + r.billed, 0);
+  const monthlySumVerified = monthlyRows.reduce((s, r) => s + r.verified, 0);
+  const monthlySumPct = monthlySumBilled > 0 ? Math.round((monthlySumVerified / monthlySumBilled) * 100) : 0;
 
   return `
     ${renderWorkspaceNotice()}
@@ -179,6 +213,72 @@ export function renderOwnerDashboard() {
                   .join('')
           }
         </ul>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <h2>Rekap Bulanan &amp; Utilisasi Armada</h2>
+      <p class="form-hint" style="margin-bottom:14px;">Dihitung langsung dari data booking, invoice, pesanan aktif, dan inventaris tercatat pada periode aktif.</p>
+      <div class="grid-3" style="margin-bottom:16px;">
+        <div class="card">
+          <div class="spec-key">Unit Siap Sewa</div>
+          <div class="mono" style="font-size:1.35rem;font-weight:800;margin:4px 0;">${readyUnits} / ${totalUnits} (${readyPct}%)</div>
+          <div class="form-hint">${mntUnits} unit maintenance/rusak</div>
+        </div>
+        <div class="card">
+          <div class="spec-key">Unit Teralokasi Aktif</div>
+          <div class="mono" style="font-size:1.35rem;font-weight:800;margin:4px 0;">${allocatedUnits} unit</div>
+          <div class="form-hint">Pada ${activeOrders.length} pesanan Confirmed / In Progress</div>
+        </div>
+        <div class="card">
+          <div class="spec-key">Tingkat Tertagih Periode</div>
+          <div class="mono" style="font-size:1.35rem;font-weight:800;margin:4px 0;color:var(--color-success);">${collectionPct}%</div>
+          <div class="form-hint">${rp(totalVerified)} dari ${rp(totalBilled)}</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table responsive-cards">
+          <thead>
+            <tr>
+              <th>Bulan</th>
+              <th>Transaksi</th>
+              <th>Total Tagihan</th>
+              <th>Terverifikasi</th>
+              <th>% Tertagih</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${
+              monthlyRows.length === 0
+                ? '<tr><td colspan="5" style="text-align:center;color:var(--color-text-secondary);">Belum ada transaksi bulanan pada periode ini.</td></tr>'
+                : monthlyRows
+                    .map((row) => {
+                      const pct = row.billed > 0 ? Math.round((row.verified / row.billed) * 100) : 0;
+                      return `<tr>
+                        <td data-label="Bulan" class="mono">${esc(row.month)}</td>
+                        <td data-label="Transaksi" class="mono">${row.bookings}</td>
+                        <td data-label="Total Tagihan" class="mono">${rp(row.billed)}</td>
+                        <td data-label="Terverifikasi" class="mono">${rp(row.verified)}</td>
+                        <td data-label="% Tertagih" class="mono">${pct}%</td>
+                      </tr>`;
+                    })
+                    .join('')
+            }
+          </tbody>
+          ${
+            monthlyRows.length > 0
+              ? `<tfoot>
+                  <tr class="table-foot-row">
+                    <td data-label="Ringkasan">Total (${monthlyRows.length} bulan)</td>
+                    <td data-label="Transaksi" class="mono">${monthlySumBk}</td>
+                    <td data-label="Total Tagihan" class="mono">${rp(monthlySumBilled)}</td>
+                    <td data-label="Terverifikasi" class="mono">${rp(monthlySumVerified)}</td>
+                    <td data-label="% Tertagih" class="mono">${monthlySumPct}%</td>
+                  </tr>
+                </tfoot>`
+              : ''
+          }
+        </table>
       </div>
     </div>
   `;
