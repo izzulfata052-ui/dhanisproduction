@@ -95,12 +95,15 @@ Audit, perbaikan antarmuka, perbaikan deep-link boot `/admin/`, dan verifikasi l
   - `admin/views/staff.js` dan `admin/app.js` menambahkan filter jadwal tugas (`Semua`, `Hari Ini`, `7 Hari Ke Depan`) beserta jumlahnya dan kolom catatan kondisi opsional (`note_<equipmentId>`) saat pengembalian unit (tetap bebas dari harga/Rp/tagihan/pembayaran).
   - Perbaikan bug `handleAiReset` di `api/_lib/ai.mjs` (`jsonOk(res, { reset: true })`).
   - Ditambahkan suite E2E produksi `tests/vercel-e2e.mjs` untuk memverifikasi header CSP, `/admin/`, `llms.txt`, kebijakan privasi/syarat, 404 `/api/index.php`, `/api/v1/health`, katalog publik, ketersediaan inventaris, proteksi `401`, `/api/v1/ai/chat`, SSE `/api/v1/ai/stream`, dan `/api/v1/ai/reset`.
-- **Tahap 4 (Analitik Owner & Rilis `dhanis-pro-shell-v60`):**
+- **Tahap 4 (Analitik Owner & Rilis `dhanis-pro-shell-v61`):**
   - `admin/views/owner.js` menambahkan panel **Rekap Bulanan & Utilisasi Armada** (rasio unit siap sewa, unit teralokasi aktif, tingkat tertagih periode, serta tabel rekap bulanan per `YYYY-MM` dengan baris total).
-  - Cache busting dinaikkan ke `?v=20261225c` (`index.html`, `admin/index.html`, `privacy.html`, `terms.html`, `sw.js`) dan `CACHE_NAME = 'dhanis-pro-shell-v60'` di `sw.js`.
-  - Verifikasi lokal penuh sebelum push: `tests/run-all.ps1` **5/5 PASS**, `python .agents/design-tools/validate.py` lulus, 0 em-dash, 0 kebocoran finansial di `admin/views/staff.js`.
+  - Perbaikan `label-content-name-mismatch` pada `#mobile-menu-btn` (`index.html`, `admin/index.html`, `js/app.js`, `admin/app.js`) dan `button.equip-zoom-link` (`js/views/catalog.js`, `js/views/home.js`) agar nama aksesibel selalu memuat label teks tampak.
+  - Penyelarasan `tests/vercel-e2e.mjs`: `/api/index.php` menerima blokir `403` atau `404`, dan `/api/v1/inventory/availability` memakai parameter `start_date` & `end_date`.
+  - Cache busting dinaikkan ke `?v=20261225d` (`index.html`, `admin/index.html`, `privacy.html`, `terms.html`, `sw.js`) dan `CACHE_NAME = 'dhanis-pro-shell-v61'` di `sw.js`.
+  - Verifikasi produksi awal (`v60`): `node tests/vercel-e2e.mjs` **lulus seluruhnya** (`11/11` cek); Lighthouse mobile Accessibility **100**, SEO **100**, Agentic Browsing **100**, Best Practices **77** (catatan cookie pihak ketiga Google Maps); Lighthouse desktop Accessibility **100**, SEO **100**, Agentic Browsing **85** (CLS `0.228`), Best Practices **77**.
 
-### Pekerjaan Lanjutan Memerlukan Akun Eksternal / Keputusan Bisnis
+### Temuan Data Produksi & Pekerjaan Lanjutan Memerlukan Akun Eksternal
+- Terdeteksi 1 entri produk uji bernama `contohh` masih berstatus `Published` di database Neon Postgres produksi; disarankan diarsipkan/dihapus dari Portal Admin (`/admin/`).
 - Integrasi notifikasi WhatsApp/Email gateway resmi (mis. Fonnte/Wablas/Resend/SMTP produksi).
 - Integrasi payment gateway otomatis (Midtrans / Xendit) bila beralih dari verifikasi transfer manual.
 - Domain kustom produksi (mis. `dhanisproduction.com` / `.id`) jika diinginkan di atas `dhanisproduction.vercel.app`.

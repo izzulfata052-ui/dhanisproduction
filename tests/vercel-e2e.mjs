@@ -44,10 +44,10 @@ async function main() {
   }
   console.log('[PASS] GET /llms.txt, /privacy.html, /terms.html (200)');
 
-  // 4. Legacy PHP endpoint must not exist on Vercel
+  // 4. Legacy PHP endpoint must not execute on Vercel (blocked 403 or 404)
   const phpRes = await fetch(`${BASE_URL}/api/index.php`);
-  assert.equal(phpRes.status, 404, `GET /api/index.php di Vercel harus 404, dapat ${phpRes.status}`);
-  console.log('[PASS] GET /api/index.php (404)');
+  assert.ok(phpRes.status === 403 || phpRes.status === 404, `GET /api/index.php di Vercel harus 403/404, dapat ${phpRes.status}`);
+  console.log(`[PASS] GET /api/index.php diblokir (${phpRes.status})`);
 
   // 5. Health check
   const healthRes = await fetch(`${BASE_URL}/api/v1/health`);
@@ -71,7 +71,7 @@ async function main() {
 
   // 7. Inventory availability
   const availDate = dateOffset(14);
-  const availRes = await fetch(`${BASE_URL}/api/v1/inventory/availability?equipment_id=SS-PS-10K&date=${encodeURIComponent(availDate)}`);
+  const availRes = await fetch(`${BASE_URL}/api/v1/inventory/availability?equipment_id=SS-PS-10K&start_date=${encodeURIComponent(availDate)}&end_date=${encodeURIComponent(availDate)}`);
   assert.equal(availRes.status, 200, `GET /api/v1/inventory/availability harus 200, dapat ${availRes.status}`);
   const availJson = await availRes.json();
   assert.equal(typeof availJson?.data?.available_units, 'number', 'available_units harus berupa angka');

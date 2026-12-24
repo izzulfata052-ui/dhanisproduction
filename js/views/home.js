@@ -414,7 +414,7 @@ export function renderCustomerHome() {
             <div class="portfolio-body">
               <div class="equip-meta-bar" style="margin-bottom:2px;">
                 <span style="font-size:0.78rem;font-weight:700;color:var(--color-text-secondary);">${esc(pf.categoryLabel)}</span>
-                <button type="button" class="equip-zoom-link" data-lightbox-pf="${esc(pf.id)}" aria-label="Perbesar foto ${esc(pf.title)}">Lihat foto penuh</button>
+                <button type="button" class="equip-zoom-link" data-lightbox-pf="${esc(pf.id)}" aria-label="Lihat foto penuh: ${esc(pf.title)}">Lihat foto penuh</button>
               </div>
               <h3 style="margin:0;font-size:1rem;">${esc(pf.title)}</h3>
               <p style="margin:0;font-size:0.84rem;color:var(--color-text-secondary);">${esc(pf.subtitle)}</p>

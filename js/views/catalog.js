@@ -20,7 +20,7 @@ export function renderFlagshipProductCard(item) {
         </div>
         <div class="equip-meta-bar">
           <span style="font-size:0.78rem;font-weight:700;color:var(--color-text-secondary);">${esc(item.sku)} &middot; ${esc(item.brand)} &middot; ${esc(item.categoryLabel)}</span>
-          <button type="button" class="equip-zoom-link" data-lightbox-eq="${esc(item.id)}" aria-label="Perbesar foto ${esc(item.name)}">Lihat foto penuh</button>
+          <button type="button" class="equip-zoom-link" data-lightbox-eq="${esc(item.id)}" aria-label="Lihat foto penuh: ${esc(item.name)}">Lihat foto penuh</button>
         </div>
       </div>
       <div style="min-width:0;">
@@ -60,7 +60,7 @@ export function renderProductCard(item) {
         </div>
         <div class="equip-meta-bar">
           <span style="font-size:0.78rem;font-weight:700;color:var(--color-text-secondary);">${esc(item.sku)} &middot; ${esc(item.categoryLabel)}</span>
-          <button type="button" class="equip-zoom-link" data-lightbox-eq="${esc(item.id)}" aria-label="Perbesar foto ${esc(item.name)}">Lihat foto penuh</button>
+          <button type="button" class="equip-zoom-link" data-lightbox-eq="${esc(item.id)}" aria-label="Lihat foto penuh: ${esc(item.name)}">Lihat foto penuh</button>
         </div>
         <h3 style="margin-bottom:4px;">${esc(item.name)}</h3>
         <p style="font-size:0.85rem;color:var(--color-text-secondary);margin-bottom:10px;">${esc(item.brand)} &middot; ${esc(item.model)}</p>
@@ -230,7 +230,7 @@ export function renderPortfolio() {
             <div class="portfolio-body">
               <div class="equip-meta-bar" style="margin-bottom:2px;">
                 <span style="font-size:0.78rem;font-weight:700;color:var(--color-text-secondary);">${esc(pf.categoryLabel)}</span>
-                <button type="button" class="equip-zoom-link" data-lightbox-pf="${esc(pf.id)}" aria-label="Perbesar foto ${esc(pf.title)}">Lihat foto penuh</button>
+                <button type="button" class="equip-zoom-link" data-lightbox-pf="${esc(pf.id)}" aria-label="Lihat foto penuh: ${esc(pf.title)}">Lihat foto penuh</button>
               </div>
               <h3 style="margin:0;font-size:1rem;">${esc(pf.title)}</h3>
               <p style="margin:0;font-size:0.85rem;color:var(--color-text-secondary);">${esc(pf.subtitle)}</p>
@@ -276,7 +276,7 @@ export function renderProductDetail() {
         </div>
         <div class="equip-meta-bar" style="margin-bottom:12px;">
           <span style="font-size:0.82rem;font-weight:700;color:var(--color-text-secondary);">${esc(item.sku)} &middot; ${esc(activePhoto.caption || item.name)}</span>
-          <button type="button" class="equip-zoom-link" data-lightbox-eq="${esc(item.id)}" data-lightbox-start="${safeIdx}" aria-label="Perbesar foto ${esc(item.name)}">Lihat foto penuh</button>
+          <button type="button" class="equip-zoom-link" data-lightbox-eq="${esc(item.id)}" data-lightbox-start="${safeIdx}" aria-label="Lihat foto penuh: ${esc(item.name)}">Lihat foto penuh</button>
         </div>
         ${
           gallery.length > 1

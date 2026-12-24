@@ -518,7 +518,11 @@ function renderNavigation() {
     shell.classList.remove('has-sidebar', 'sidebar-collapsed');
     sidebar.innerHTML = '';
     bottomNav.innerHTML = '';
-    if (navActiveLabel) navActiveLabel.textContent = 'Login Internal';
+    if (navActiveLabel) {
+      navActiveLabel.textContent = 'Login Internal';
+      const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+      if (mobileMenuBtn) mobileMenuBtn.setAttribute('aria-label', 'Login Internal, buka menu navigasi portal');
+    }
     if (authLabel) authLabel.textContent = 'Masuk';
     if (authBtn) authBtn.setAttribute('aria-label', 'Halaman masuk portal internal');
     drawerContent.innerHTML = `
@@ -533,7 +537,10 @@ function renderNavigation() {
   const allItems = cfg.useSidebar ? cfg.groups.flatMap((g) => g.items || []) : cfg.items;
   const activeItem = allItems.find((it) => it.route === state.route);
   if (navActiveLabel) {
-    navActiveLabel.textContent = activeItem ? activeItem.label : state.role.toUpperCase();
+    const activeLabel = activeItem ? activeItem.label : state.role.toUpperCase();
+    navActiveLabel.textContent = activeLabel;
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    if (mobileMenuBtn) mobileMenuBtn.setAttribute('aria-label', `${activeLabel}, buka menu navigasi portal`);
   }
 
   if (authLabel) {

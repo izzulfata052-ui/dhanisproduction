@@ -242,7 +242,10 @@ function renderNavigation() {
   const activeRoute = getActiveNavRoute(state.route);
 
   if (navActiveLabel) {
-    navActiveLabel.textContent = getActiveNavLabel(cfg, state.route);
+    const activeLabel = getActiveNavLabel(cfg, state.route);
+    navActiveLabel.textContent = activeLabel;
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    if (mobileMenuBtn) mobileMenuBtn.setAttribute('aria-label', `${activeLabel}, buka menu navigasi`);
   }
 
   const authBtn = document.getElementById('auth-btn');
