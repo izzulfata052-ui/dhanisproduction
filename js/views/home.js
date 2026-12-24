@@ -668,7 +668,7 @@ export function renderCustomerHome() {
                 <p style="font-size:0.84rem;color:var(--color-text-secondary);margin:0;">${esc(g.summary)}</p>
               </div>
               <div>
-                <button type="button" class="equip-zoom-link" data-open-guide="${esc(g.id)}">Baca catatan lengkap</button>
+                <button type="button" class="equip-zoom-link" data-blog-detail="${esc(g.id)}">Baca catatan lengkap</button>
               </div>
             </div>
           </article>`

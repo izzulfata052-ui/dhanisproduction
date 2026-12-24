@@ -967,7 +967,8 @@ function bindViewEvents() {
       const fd = new FormData(form);
       const conditions = (ro.items || []).map((it) => ({
         equipment_id: it.equipmentId,
-        condition: String(fd.get(`cond_${it.equipmentId}`) || 'Layak Pakai')
+        condition: String(fd.get(`cond_${it.equipmentId}`) || 'Layak Pakai'),
+        note: String(fd.get(`note_${it.equipmentId}`) || '').trim().slice(0, 400)
       }));
       const res = await withAppLoader(
         'MENCATAT PENGEMBALIAN UNIT',
@@ -1089,6 +1090,10 @@ document.addEventListener('click', async (e) => {
   }
   if (btn.dataset.ownerReportStatus) {
     state.ownerReportStatus = btn.dataset.ownerReportStatus;
+    return renderApp();
+  }
+  if (btn.dataset.staffSchedFilter) {
+    state.staffScheduleFilter = btn.dataset.staffSchedFilter;
     return renderApp();
   }
   if (btn.dataset.previewDoc) {

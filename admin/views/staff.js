@@ -1,6 +1,43 @@
-import { esc, statusBadge } from '../../js/core/utils.js';
+import { esc, statusBadge, todayISO, addDaysISO } from '../../js/core/utils.js';
 import { state } from '../../js/core/state.js';
 import { renderWorkspaceNotice } from '../../js/core/ui.js';
+
+function matchesStaffScheduleFilter(startDate, endDate, filter) {
+  if (!filter || filter === 'all') return true;
+  const start = String(startDate || '').slice(0, 10);
+  const end = String(endDate || startDate || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) return true;
+  const safeEnd = /^\d{4}-\d{2}-\d{2}$/.test(end) && end >= start ? end : start;
+  const today = todayISO();
+  if (filter === 'today') {
+    return start <= today && safeEnd >= today;
+  }
+  if (filter === 'week') {
+    const weekEnd = addDaysISO(today, 7);
+    return start <= weekEnd && safeEnd >= today;
+  }
+  return true;
+}
+
+function renderStaffFilterBar(items) {
+  const active = state.staffScheduleFilter || 'all';
+  const countAll = items.length;
+  const countToday = items.filter((it) => matchesStaffScheduleFilter(it.startDate, it.endDate, 'today')).length;
+  const countWeek = items.filter((it) => matchesStaffScheduleFilter(it.startDate, it.endDate, 'week')).length;
+  const options = [
+    { key: 'all', label: `Semua (${countAll})` },
+    { key: 'today', label: `Hari Ini (${countToday})` },
+    { key: 'week', label: `7 Hari Ke Depan (${countWeek})` }
+  ];
+  return `
+    <div class="tabs-bar" role="group" aria-label="Filter rentang jadwal tugas">
+      ${options
+        .map(
+          (opt) => `<button type="button" class="tab-btn" aria-pressed="${active === opt.key}" data-staff-sched-filter="${opt.key}">${esc(opt.label)}</button>`
+        )
+        .join('')}
+    </div>`;
+}
 
 function renderOrderScheduleMeta(orderNumber) {
   const scheds = (state.eventSchedules || []).filter((s) => s.orderNumber === orderNumber);
@@ -13,7 +50,9 @@ function renderOrderScheduleMeta(orderNumber) {
 
 // Staff views omit all pricing and financial fields to enforce strict operational RBAC.
 export function renderStaffDashboard() {
-  const opsOrders = state.rentalOrders.filter((ro) => ['Confirmed', 'In Progress'].includes(ro.status));
+  const activeFilter = state.staffScheduleFilter || 'all';
+  const allOpsOrders = state.rentalOrders.filter((ro) => ['Confirmed', 'In Progress'].includes(ro.status));
+  const opsOrders = allOpsOrders.filter((ro) => matchesStaffScheduleFilter(ro.startDate, ro.endDate, activeFilter));
   const countConfirmed = state.rentalOrders.filter((ro) => ro.status === 'Confirmed').length;
   const countInProgress = state.rentalOrders.filter((ro) => ro.status === 'In Progress').length;
   const countCompleted = state.rentalOrders.filter((ro) => ro.status === 'Completed').length;
@@ -33,10 +72,15 @@ export function renderStaffDashboard() {
       <div class="card"><div class="spec-key">Selesai Kembali</div><div class="mono" style="font-size:1.6rem;font-weight:800;margin-top:4px;color:var(--color-success);">${countCompleted}</div></div>
     </div>
 
+    ${renderStaffFilterBar(allOpsOrders)}
+
     <div style="display:grid;gap:14px;">
       ${
         opsOrders.length === 0
-          ? `<div class="state-box"><p>Tidak ada tugas operasional aktif saat ini.</p></div>`
+          ? `<div class="state-box">
+              <p>${activeFilter === 'all' ? 'Tidak ada tugas operasional aktif saat ini.' : 'Tidak ada tugas operasional pada rentang jadwal yang dipilih.'}</p>
+              ${activeFilter !== 'all' ? '<button type="button" class="btn btn-secondary" data-staff-sched-filter="all">Tampilkan Semua</button>' : ''}
+            </div>`
           : opsOrders
               .map((ro) => {
                 const isRunning = ro.status === 'In Progress';
@@ -70,9 +114,11 @@ export function renderStaffDashboard() {
 }
 
 export function renderStaffSchedule() {
-  const sched = [...state.bookings]
+  const activeFilter = state.staffScheduleFilter || 'all';
+  const allSched = [...state.bookings]
     .filter((b) => ['Confirmed', 'In Progress', 'Completed'].includes(b.status))
     .sort((a, b) => String(a.startDate).localeCompare(String(b.startDate)));
+  const sched = allSched.filter((b) => matchesStaffScheduleFilter(b.startDate, b.endDate, activeFilter));
   return `
     <div class="page-header">
       <div>
@@ -80,10 +126,14 @@ export function renderStaffSchedule() {
         <p class="page-desc">Urutan jadwal instalasi dan penggunaan perlengkapan di lokasi acara.</p>
       </div>
     </div>
+    ${renderStaffFilterBar(allSched)}
     <div style="display:grid;gap:12px;">
       ${
         sched.length === 0
-          ? `<div class="state-box"><p>Belum ada jadwal event terkonfirmasi.</p></div>`
+          ? `<div class="state-box">
+              <p>${activeFilter === 'all' ? 'Belum ada jadwal event terkonfirmasi.' : 'Tidak ada jadwal event pada rentang waktu yang dipilih.'}</p>
+              ${activeFilter !== 'all' ? '<button type="button" class="btn btn-secondary" data-staff-sched-filter="all">Tampilkan Semua</button>' : ''}
+            </div>`
           : sched
               .map((b) => {
                 const ro = state.rentalOrders.find((r) => r.bookingId === b.id);
@@ -208,6 +258,8 @@ export function renderStaffReturn() {
                         <option value="Rusak" ${cond === 'Rusak' ? 'selected' : ''}>Rusak (Kunci dari Ketersediaan)</option>
                       </select>
                       <span class="form-hint staff-cond-note" ${flagged ? '' : 'hidden'}>Perhatian: Unit ini otomatis masuk catatan perawatan dan dikunci dari stok siap sewa (BR-021).</span>
+                      <label for="note-${esc(ro.orderNumber)}-${esc(it.equipmentId)}" class="form-label" style="margin-top:8px;">Catatan Kondisi Unit (Opsional)</label>
+                      <input id="note-${esc(ro.orderNumber)}-${esc(it.equipmentId)}" name="note_${esc(it.equipmentId)}" type="text" maxlength="400" class="form-control" value="${esc(it.returnNote || '')}" placeholder="Contoh: Kabel XLR kurang 1 atau casing tergores ringan" ${ro.returnedAt ? 'disabled' : ''}>
                     </div>`;
                   })
                   .join('')}

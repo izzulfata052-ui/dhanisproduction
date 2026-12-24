@@ -475,6 +475,14 @@ export function renderMyOrders() {
       : bookings.filter((b) => ['Confirmed', 'In Progress', 'Completed'].includes(b.status));
 
   const tracked = state.trackedBooking;
+  const submittedBk = state.lastSubmittedBookingCode
+    ? bookings.find((b) => b.id === state.lastSubmittedBookingCode) || {
+        id: state.lastSubmittedBookingCode,
+        eventType: 'Permintaan Sewa',
+        startDate: '',
+        venue: ''
+      }
+    : null;
 
   return `
     <div class="page-header">
@@ -486,6 +494,22 @@ export function renderMyOrders() {
         <button type="button" class="btn btn-primary" data-nav="rental-request">Buat Permintaan Baru</button>
       </div>
     </div>
+
+    ${
+      submittedBk
+        ? `<div class="alert alert-success booking-confirm-banner" role="status" aria-live="polite">
+            <div>
+              <strong>Permintaan sewa berhasil diajukan.</strong>
+              Simpan kode booking <strong class="mono">${esc(submittedBk.id)}</strong> untuk melacak status verifikasi Admin dan konfirmasi WhatsApp.
+            </div>
+            <div class="booking-confirm-actions">
+              <button type="button" class="btn btn-primary" data-copy-booking="${esc(submittedBk.id)}">Salin Kode Booking</button>
+              <a class="btn btn-secondary" href="${esc(buildBookingWaUrl(submittedBk))}" target="_blank" rel="noopener noreferrer">Konfirmasi WhatsApp</a>
+              <button type="button" class="btn btn-ghost" id="dismiss-submitted-banner">Tutup</button>
+            </div>
+          </div>`
+        : ''
+    }
 
     <section class="card track-order-card" style="margin-bottom:20px;" aria-labelledby="track-booking-heading">
       <h2 id="track-booking-heading" style="font-size:1.05rem;margin-bottom:6px;">Lacak Status Booking Resmi</h2>
@@ -524,7 +548,10 @@ export function renderMyOrders() {
                 <div style="font-size:0.84rem;margin-bottom:10px;">
                   Perlengkapan: ${(tracked.items || []).length > 0 ? tracked.items.map((it) => `${esc(it.name)} (x${it.qty})`).join(', ') : 'Akan dikonfirmasi oleh Admin'}
                 </div>
-                <a class="btn btn-secondary" href="${esc(buildBookingWaUrl(tracked))}" target="_blank" rel="noopener noreferrer">Konfirmasi via WhatsApp</a>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-primary" data-copy-booking="${esc(tracked.booking_code)}">Salin Kode Booking</button>
+                  <a class="btn btn-secondary" href="${esc(buildBookingWaUrl(tracked))}" target="_blank" rel="noopener noreferrer">Konfirmasi via WhatsApp</a>
+                </div>
               </div>`
             : ''
         }
@@ -588,6 +615,7 @@ export function renderMyOrders() {
                       : ''
                   }
                   <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                    <button type="button" class="btn btn-secondary" data-copy-booking="${esc(bk.id)}">Salin Kode</button>
                     <a class="btn btn-secondary" href="${esc(buildBookingWaUrl(bk))}" target="_blank" rel="noopener noreferrer">Konfirmasi WhatsApp</a>
                     ${qt ? `<button type="button" class="btn btn-secondary" data-preview-doc="quotation:${esc(qt.number)}">Lihat Quotation (${esc(qt.number)})</button>` : ''}
                     ${

@@ -13,7 +13,8 @@ import {
   todayISO,
   daysBetweenInclusive,
   hasLocalPhpApi,
-  navIconSvg
+  navIconSvg,
+  copyTextToClipboard
 } from './core/utils.js';
 import {
   state,
@@ -66,7 +67,7 @@ import {
   updateCatalogResultsUI,
   checkEquipmentAvailabilityLive
 } from './views/catalog.js';
-import { renderBlog, updateBlogResultsUI } from './views/blog.js';
+import { renderBlog, renderBlogDetail, updateBlogResultsUI } from './views/blog.js';
 import { renderAbout } from './views/about.js';
 import {
   renderLogin,
@@ -90,6 +91,7 @@ const ROUTE_TITLES = {
   home: 'Dhanis Pro: Sewa Sound System, Lighting & Perlengkapan Event Jogja',
   catalog: 'Katalog Peralatan Event | Dhanis Pro',
   blog: 'Blog & Panduan Teknis Event | Dhanis Pro',
+  'blog-detail': 'Detail Artikel Panduan | Dhanis Pro',
   portfolio: 'Portofolio & Dokumentasi Event | Dhanis Pro',
   about: 'Tentang Kami | Dhanis Production Yogyakarta',
   'ai-customer': 'Dhanis AI Agent: Konsultasi Kebutuhan Event | Dhanis Pro',
@@ -106,6 +108,7 @@ const ROUTE_LOADER_LABELS = {
   catalog: 'MEMUAT KATALOG PERALATAN',
   'product-detail': 'MEMUAT DETAIL PERALATAN',
   blog: 'MEMUAT PANDUAN EVENT',
+  'blog-detail': 'MEMUAT ARTIKEL PANDUAN',
   portfolio: 'MEMUAT PORTOFOLIO',
   about: 'MEMUAT PROFIL DHANIS',
   'ai-customer': 'MEMUAT DHANIS AI AGENT',
@@ -122,6 +125,7 @@ const PUBLIC_ROUTES = new Set([
   'catalog',
   'product-detail',
   'blog',
+  'blog-detail',
   'portfolio',
   'about',
   'ai-customer',
@@ -179,10 +183,33 @@ function getPublicNavConfig() {
   };
 }
 
+function parsePublicHash(rawHash) {
+  const cleaned = String(rawHash || '').replace(/^#/, '').trim();
+  if (!cleaned) return { route: 'home', param: null };
+  const slashIdx = cleaned.indexOf('/');
+  if (slashIdx === -1) return { route: cleaned, param: null };
+  const route = cleaned.slice(0, slashIdx).trim();
+  const rawParam = cleaned.slice(slashIdx + 1).trim();
+  let param = null;
+  if (rawParam) {
+    try {
+      param = decodeURIComponent(rawParam);
+    } catch {
+      param = rawParam;
+    }
+  }
+  return { route, param };
+}
+
 function updateDocumentTitle() {
   if (state.route === 'product-detail') {
     const item = state.equipment.find((e) => e.id === state.routeParam);
     document.title = item ? `${item.name} | Dhanis Pro` : 'Detail Peralatan | Dhanis Pro';
+    return;
+  }
+  if (state.route === 'blog-detail') {
+    const guide = TECHNICAL_GUIDES.find((g) => g.id === state.routeParam);
+    document.title = guide ? `${guide.title} | Dhanis Pro` : 'Detail Artikel Panduan | Dhanis Pro';
     return;
   }
   document.title = ROUTE_TITLES[state.route] || 'Dhanis Pro: Manajemen Penyewaan Perlengkapan Event';
@@ -190,6 +217,7 @@ function updateDocumentTitle() {
 
 function getActiveNavRoute(route) {
   if (route === 'product-detail') return 'catalog';
+  if (route === 'blog-detail') return 'blog';
   return route;
 }
 
@@ -264,13 +292,20 @@ function navigate(route, param = null, syncHash = true) {
   closeDrawer(true);
   closeModal(true);
   const prevRoute = state.route;
-  const normalized = ROUTE_ALIASES[route] || route;
+  let rawRoute = route;
+  let resolvedParam = param;
+  if (resolvedParam === null && typeof rawRoute === 'string' && rawRoute.includes('/')) {
+    const parsed = parsePublicHash(rawRoute);
+    rawRoute = parsed.route;
+    resolvedParam = parsed.param;
+  }
+  const normalized = ROUTE_ALIASES[rawRoute] || rawRoute;
   if (!PUBLIC_ROUTES.has(normalized)) {
     state.route = 'unauthorized';
     state.routeParam = normalized;
   } else {
     state.route = normalized;
-    state.routeParam = param;
+    state.routeParam = resolvedParam;
   }
   const shouldTransitionLoad = appBootReady && state.route !== prevRoute;
   if (shouldTransitionLoad) {
@@ -288,7 +323,10 @@ function navigate(route, param = null, syncHash = true) {
     );
   }
   if (syncHash) {
-    const nextHash = `#${state.route}`;
+    const hasParamRoute = (state.route === 'blog-detail' || state.route === 'product-detail') && state.routeParam;
+    const nextHash = hasParamRoute
+      ? `#${state.route}/${encodeURIComponent(state.routeParam)}`
+      : `#${state.route}`;
     if (window.location.hash !== nextHash) {
       window.history.replaceState(null, '', nextHash);
     }
@@ -317,6 +355,7 @@ function renderApp() {
     home: renderCustomerHome,
     catalog: renderCatalog,
     blog: renderBlog,
+    'blog-detail': renderBlogDetail,
     portfolio: renderPortfolio,
     about: renderAbout,
     'product-detail': renderProductDetail,
@@ -677,6 +716,7 @@ function bindViewEvents() {
       };
 
       state.customerBookings.unshift(newBooking);
+      state.lastSubmittedBookingCode = createdCode;
       state.reqStep = 1;
       state.reqSubmitting = false;
       state.reqDraft.items = [];
@@ -1038,6 +1078,27 @@ document.addEventListener('click', async (e) => {
     );
   }
   if (btn.dataset.lightboxStep) return stepLightbox(Number(btn.dataset.lightboxStep));
+  if (btn.id === 'dismiss-submitted-banner') {
+    state.lastSubmittedBookingCode = '';
+    renderApp();
+    return;
+  }
+  if (btn.dataset.copyBooking) {
+    const code = btn.dataset.copyBooking;
+    const copied = await copyTextToClipboard(code);
+    showToast(copied ? `Kode booking ${code} disalin ke clipboard.` : `Gagal menyalin otomatis. Kode: ${code}`);
+    return;
+  }
+  if (btn.dataset.blogDetail) {
+    return navigate('blog-detail', btn.dataset.blogDetail);
+  }
+  if (btn.dataset.copyGuideUrl) {
+    const guideId = btn.dataset.copyGuideUrl;
+    const url = `${window.location.origin}${window.location.pathname}#blog-detail/${encodeURIComponent(guideId)}`;
+    const copied = await copyTextToClipboard(url);
+    showToast(copied ? 'Tautan artikel berhasil disalin.' : `Gagal menyalin otomatis: ${url}`);
+    return;
+  }
   if (btn.dataset.openGuide) return openGuideModal(btn.dataset.openGuide);
   if (btn.dataset.openLegal) return openLegalModal(btn.dataset.openLegal);
   if (btn.dataset.guideAskAi) {
@@ -1195,9 +1256,11 @@ document.addEventListener('submit', async (e) => {
 });
 
 window.addEventListener('hashchange', () => {
-  const hashRoute = window.location.hash.replace(/^#/, '').trim();
-  if (hashRoute && hashRoute !== state.route) {
-    navigate(hashRoute, null, false);
+  const raw = window.location.hash.replace(/^#/, '').trim();
+  if (!raw) return;
+  const parsed = parsePublicHash(raw);
+  if (parsed.route !== state.route || parsed.param !== state.routeParam) {
+    navigate(parsed.route, parsed.param, false);
   }
 });
 
@@ -1244,7 +1307,8 @@ document.documentElement.setAttribute('data-theme', state.theme);
 syncThemeToggleUI();
 
 const initialHash = window.location.hash.replace(/^#/, '').trim();
-if (initialHash) navigate(initialHash, null, false);
+const parsedInitial = initialHash ? parsePublicHash(initialHash) : null;
+if (parsedInitial) navigate(parsedInitial.route, parsedInitial.param, false);
 else renderApp();
 
 const fontsReadyPromise =
@@ -1254,7 +1318,13 @@ const fontsReadyPromise =
 
 const initSessionPromise = Promise.resolve(
   hydrateServerSession(initialHash, {
-    navigate,
+    navigate: (route, param = null, syncHash = false) => {
+      if (param === null && typeof route === 'string' && route.includes('/')) {
+        const parsed = parsePublicHash(route);
+        return navigate(parsed.route, parsed.param, syncHash);
+      }
+      return navigate(route, param, syncHash);
+    },
     renderApp,
     defaultRouteForRole: () => 'home',
     portal: 'customer'

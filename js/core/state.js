@@ -102,6 +102,8 @@ export const state = {
   trackBookingLoading: false,
   trackQueryCode: '',
   trackQueryWa: '',
+  lastSubmittedBookingCode: '',
+  staffScheduleFilter: 'all',
   bookingFilter: 'all',
   bookingViewMode: 'list',
   adminPaymentFilter: 'all',

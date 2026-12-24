@@ -5427,3 +5427,94 @@ html[data-theme="dark"] .chat-msg-user .chat-msg-meta {
 .doc-table-wrap {
   margin-bottom: 14px;
 }
+
+.booking-confirm-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.booking-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.guide-detail-article {
+  max-width: 920px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.guide-detail-header h1 {
+  margin: 6px 0 0;
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+  line-height: 1.2;
+}
+
+.guide-detail-hero {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: #111210;
+  aspect-ratio: 16 / 10;
+}
+
+.guide-detail-hero-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.guide-detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.guide-detail-prose {
+  max-width: 65ch;
+  line-height: 1.75;
+  font-size: 1.02rem;
+  color: var(--color-text-primary);
+  margin: 0;
+}
+
+.guide-detail-highlights h2 {
+  font-size: 1.1rem;
+  margin: 0 0 10px;
+}
+
+.guide-detail-highlights ul {
+  margin: 0;
+  padding-left: 20px;
+  max-width: 65ch;
+  display: grid;
+  gap: 8px;
+  line-height: 1.65;
+  color: var(--color-text-secondary);
+}
+
+.guide-detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.guide-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.guide-detail-related h2 {
+  font-size: 1.2rem;
+  margin: 0 0 14px;
+}

@@ -199,5 +199,5 @@ export async function handleAiStream(req, res) {
 }
 
 export async function handleAiReset(req, res) {
-  return jsonOk({ reset: true });
+  return jsonOk(res, { reset: true });
 }
