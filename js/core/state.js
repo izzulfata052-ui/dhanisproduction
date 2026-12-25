@@ -1,4 +1,5 @@
 import {
+  BRAND_CONFIG,
   COMPANY_INFO,
   INITIAL_CLIENT_REVIEWS,
   INITIAL_EQUIPMENT,
@@ -79,7 +80,6 @@ export const state = {
   blogQuery: '',
   blogCategory: 'all',
   heroSelectedNeeds: [],
-  marqueePaused: false,
   portfolioCategory: 'all',
   mapZoom: COMPANY_INFO.mapsDefaultZoom,
   mapInteractive: true,
@@ -119,7 +119,7 @@ export const state = {
     {
       sender: 'ai',
       text: 'Halo, saya asisten konsultasi Dhanis Production. Silakan ceritakan jenis acara, perkiraan tamu, lokasi (indoor atau outdoor), dan tanggalnya supaya saya bantu pilihkan set perlengkapan yang sesuai.',
-      sources: [{ id: 'KB-PROFILE', title: 'Profil Layanan dhanisproduction.vercel.app' }],
+      sources: [{ id: 'KB-PROFILE', title: `Profil Layanan ${BRAND_CONFIG.companyName}` }],
       recommendations: [],
       escalate: false,
       draftContext: null

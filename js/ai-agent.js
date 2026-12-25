@@ -1,5 +1,6 @@
 // Simulated RAG orchestration with deterministic availability checks and BR-023..BR-025 guardrails.
-import { COMPANY_INFO, VERIFIED_FAQS, INTERNAL_SOPS } from './data.js';
+import { BRAND_CONFIG, COMPANY_INFO, VERIFIED_FAQS, INTERNAL_SOPS } from './data.js';
+import { isPublishedEquipment } from './core/utils.js';
 
 export function calculateAvailability(equipmentList, bookings, rentalOrders, equipmentId, startDate, endDate) {
   const item = equipmentList.find((e) => e.id === equipmentId);
@@ -78,7 +79,7 @@ export function runCustomerAgent(rawInput, state) {
       reply:
         'Informasi tersebut belum tersedia karena layanan tersebut berada di luar cakupan Dhanis Production. Kami fokus pada penyewaan Sound System, Mixer Digital, Mikrofon Wireless, Stage Lighting, LED Screen Videotron, Alat Musik/Backline, Rigging Panggung, dan Genset Silent beserta kru teknis.',
       recommendations: [],
-      sources: [{ id: 'KB-PROFILE', title: 'Profil Resmi Dhanis Production (dhanisproduction.vercel.app)' }],
+      sources: [{ id: 'KB-PROFILE', title: `Profil Resmi ${BRAND_CONFIG.companyName}` }],
       escalate: true,
       draftContext: null
     };
@@ -151,7 +152,7 @@ export function runCustomerAgent(rawInput, state) {
     }
 
     const recommendations = recIds
-      .map((id) => state.equipment.find((e) => e.id === id && e.publishStatus === 'Published'))
+      .map((id) => state.equipment.find((e) => e.id === id && isPublishedEquipment(e)))
       .filter(Boolean)
       .map((item) => ({
         equipment: item,
@@ -184,7 +185,7 @@ export function runCustomerAgent(rawInput, state) {
       recommendations,
       sources: [
         { id: 'KB-CATALOG', title: 'Katalog Peralatan Dhanis Production' },
-        { id: 'KB-BLOG-01', title: 'Panduan Memilih Sound System & Daya Genset (dhanisproduction.vercel.app)' },
+        { id: 'KB-BLOG-01', title: `Panduan Memilih Sound System & Daya Genset (${BRAND_CONFIG.companyName})` },
         ...(paymentNote ? [{ id: 'FAQ-06', title: 'FAQ Resmi #6: Alur Pembayaran & DP' }] : [])
       ],
       escalate: true,

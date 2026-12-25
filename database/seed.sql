@@ -27,7 +27,7 @@ INSERT IGNORE INTO `equipment` (
 ) VALUES
 (
   '019a2f00-1111-7000-8000-000000000001', 'line-array-system', 'SS-LA-40K', 1,
-  'Paket Sound System Line Array 20.000W - 40.000W', 'Yamaha / Hupper / Pro Concert Array', 'Dual 10"/12" 2-Way Line Array + Dual 18" Sub',
+  'Paket Sound System Line Array 20.000W - 40.000W', 'Yamaha / Hüper / Pro Concert Array', 'Dual 10"/12" 2-Way Line Array + Dual 18" Sub',
   'Sistem tata suara konser outdoor dan festival skala besar dengan cakupan akustik merata untuk 5.000 sampai 15.000+ audiens.',
   '[{"label":"Daya Output","value":"20.000 - 40.000 Watt RMS"},{"label":"FOH Array","value":"8 - 16 Modul Line Array Dual 10\\"/12\\""},{"label":"Subwoofer","value":"4 - 8 Subwoofer Dual 18\\""},{"label":"Area Jangkauan","value":"5.000 - 15.000+ Audiens"}]',
   '["Rigging Tower & Hoist Chain","Multi-Core Snake Cable 32-48 Ch","FOH Audio Control & Rack Amplifier","Kru Sound Engineer & Operator Standby"]',
@@ -38,7 +38,7 @@ INSERT IGNORE INTO `equipment` (
 ),
 (
   '019a2f00-1111-7000-8000-000000000002', 'point-source-sound', 'SS-PS-10K', 1,
-  'Paket Sound System Point Source 5.000W - 10.000W', 'Hupper / Yamaha / Pro Active 15" + 18" Sub', 'Point Source High-SPL Package',
+  'Paket Sound System Point Source 5.000W - 10.000W', 'Hüper / Yamaha / Pro Active 15" + 18" Sub', 'Point Source High-SPL Package',
   'Paket tata suara ringkas untuk wedding, pengajian, seminar, dan gathering berkapasitas 300 sampai 1.500 audiens.',
   '[{"label":"Daya Output","value":"5.000 - 10.000 Watt RMS"},{"label":"Speaker Utama","value":"2 - 4 Unit Active Top 15\\""},{"label":"Subwoofer","value":"2 - 4 Unit Active Sub 18\\""},{"label":"Area Jangkauan","value":"300 - 1.500 Audiens (Indoor/Outdoor)"}]',
   '["Kabel Audio Balanced Mogami / Klotz","Tripod Heavy-Duty & Kabel Daya 50m","Kru Operator Audio Standby","Setting & Pengujian Akustik"]',

@@ -137,6 +137,7 @@ async function fetchEquipmentList(includeDrafts = true, hidePrices = false) {
     damagedUnits: Number(row.damaged_units || 0),
     bufferUnits: Number(row.buffer_units || 0),
     publishStatus: row.publish_status,
+    published: row.publish_status === 'Published' && !row.deleted_at,
     dataOrigin: row.data_origin || '',
   }));
 }
@@ -600,6 +601,8 @@ export async function handleProducts(req, res, sp) {
     priceUnit: row.price_unit,
     showPrice: Boolean(Number(row.show_price)),
     totalUnits: Number(row.total_units || 0),
+    publishStatus: row.publish_status,
+    published: row.publish_status === 'Published' && !row.deleted_at,
     dataOrigin: row.data_origin,
   }));
   return jsonOk(res, rows, { total: rows.length });
@@ -636,6 +639,8 @@ export async function handleProductDetail(req, res, key) {
     priceUnit: row.price_unit,
     showPrice: Boolean(Number(row.show_price)),
     totalUnits: Number(row.total_units || 0),
+    publishStatus: row.publish_status,
+    published: row.publish_status === 'Published' && !row.deleted_at,
   });
 }
 

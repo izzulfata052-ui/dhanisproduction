@@ -30,7 +30,7 @@ function renderBlogResultsInner(items) {
         <p class="page-desc">Coba gunakan kata kunci lain seperti "sound system", "genset", "lighting", "wedding", atau tanyakan langsung ke Dhanis AI.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
           <button type="button" class="btn btn-secondary" id="blog-reset-btn">Reset Pencarian</button>
-          <button type="button" class="btn btn-primary" data-nav="ai-customer">Tanya Dhanis AI</button>
+          <a href="#ai-customer" class="btn btn-primary" data-nav="ai-customer">Tanya Dhanis AI</a>
         </div>
       </div>`;
   }
@@ -54,7 +54,7 @@ function renderBlogResultsInner(items) {
               <p style="font-size:0.86rem;color:var(--color-text-secondary);margin:0;">${esc(g.summary)}</p>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid var(--color-border);">
-              <button type="button" class="equip-zoom-link" data-blog-detail="${esc(g.id)}">Baca panduan lengkap</button>
+              <a href="#blog-detail/${encodeURIComponent(g.id)}" class="equip-zoom-link" data-blog-detail="${esc(g.id)}">Baca panduan lengkap</a>
               <button type="button" class="btn btn-secondary" style="min-height:44px;padding:6px 12px;font-size:0.82rem;" data-guide-ask-ai="${esc(g.id)}">Tanya AI</button>
             </div>
           </div>
@@ -99,8 +99,8 @@ export function renderBlog() {
         <p class="page-desc">Artikel lapangan seputar perhitungan kapasitas sound system, kebutuhan daya genset silent, tata cahaya panggung, dan checklist teknis event.</p>
       </div>
       <div class="page-actions">
-        <button type="button" class="btn btn-secondary" data-nav="catalog">Lihat Katalog Alat</button>
-        <button type="button" class="btn btn-primary" data-nav="ai-customer">Tanya Dhanis AI</button>
+        <a href="#catalog" class="btn btn-secondary" data-nav="catalog">Lihat Katalog Alat</a>
+        <a href="#ai-customer" class="btn btn-primary" data-nav="ai-customer">Tanya Dhanis AI</a>
       </div>
     </div>
 
@@ -133,8 +133,8 @@ export function renderBlogDetail() {
         <h1>Artikel Panduan Tidak Ditemukan</h1>
         <p class="page-desc">Artikel yang Anda buka mungkin telah berpindah atau kode tautannya tidak valid.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
-          <button type="button" class="btn btn-primary" data-nav="blog">Kembali ke Blog</button>
-          <button type="button" class="btn btn-secondary" data-nav="catalog">Lihat Katalog Alat</button>
+          <a href="#blog" class="btn btn-primary" data-nav="blog">Kembali ke Blog</a>
+          <a href="#catalog" class="btn btn-secondary" data-nav="catalog">Lihat Katalog Alat</a>
         </div>
       </div>`;
   }
@@ -149,9 +149,9 @@ export function renderBlogDetail() {
     <article class="guide-detail-article">
       <nav class="breadcrumb-nav" aria-label="Breadcrumb">
         <ol class="breadcrumb-list">
-          <li><button type="button" class="breadcrumb-link" data-nav="home">Beranda</button></li>
+          <li><a href="#home" class="breadcrumb-link" data-nav="home">Beranda</a></li>
           <li aria-hidden="true">/</li>
-          <li><button type="button" class="breadcrumb-link" data-nav="blog">Blog &amp; Panduan Teknis</button></li>
+          <li><a href="#blog" class="breadcrumb-link" data-nav="blog">Blog &amp; Panduan Teknis</a></li>
           <li aria-hidden="true">/</li>
           <li aria-current="page">${esc(guide.title)}</li>
         </ol>
@@ -197,8 +197,8 @@ export function renderBlogDetail() {
         <div class="guide-detail-actions">
           <button type="button" class="btn btn-primary" data-guide-ask-ai="${esc(guide.id)}">Tanya Dhanis AI</button>
           <button type="button" class="btn btn-secondary" data-copy-guide-url="${esc(guide.id)}">Salin Tautan Artikel</button>
-          <button type="button" class="btn btn-secondary" data-nav="catalog">Lihat Katalog Alat</button>
-          <button type="button" class="btn btn-secondary" data-nav="blog">Kembali ke Blog</button>
+          <a href="#catalog" class="btn btn-secondary" data-nav="catalog">Lihat Katalog Alat</a>
+          <a href="#blog" class="btn btn-secondary" data-nav="blog">Kembali ke Blog</a>
         </div>
       </div>
 
@@ -225,7 +225,7 @@ export function renderBlogDetail() {
                         <p style="font-size:0.84rem;color:var(--color-text-secondary);margin:0;">${esc(item.summary)}</p>
                       </div>
                       <div>
-                        <button type="button" class="equip-zoom-link" data-blog-detail="${esc(item.id)}">Baca panduan lengkap</button>
+                        <a href="#blog-detail/${encodeURIComponent(item.id)}" class="equip-zoom-link" data-blog-detail="${esc(item.id)}">Baca panduan lengkap</a>
                       </div>
                     </div>
                   </article>`

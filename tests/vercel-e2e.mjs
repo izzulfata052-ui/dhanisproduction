@@ -54,9 +54,9 @@ async function main() {
   assert.equal(healthRes.status, 200, `GET /api/v1/health harus 200, dapat ${healthRes.status}`);
   const health = await healthRes.json();
   assert.equal(health?.data?.runtime, 'vercel-node-postgres', `runtime tidak sesuai: ${health?.data?.runtime}`);
-  assert.ok(Number(health?.data?.published_products || 0) >= 9, 'published_products harus >= 9');
+  assert.ok(Number(health?.data?.published_products || 0) >= 8, 'published_products harus >= 8');
   assert.equal(health?.data?.ai_model, undefined, 'ai_model tidak boleh diekspos di /health');
-  console.log('[PASS] GET /api/v1/health (vercel-node-postgres, published_products >= 9, tanpa ai_model)');
+  console.log('[PASS] GET /api/v1/health (vercel-node-postgres, published_products >= 8, tanpa ai_model)');
 
   // 6. Public APIs
   const catRes = await fetch(`${BASE_URL}/api/v1/categories`);
@@ -64,7 +64,21 @@ async function main() {
   const prodRes = await fetch(`${BASE_URL}/api/v1/products`);
   assert.equal(prodRes.status, 200, `GET /api/v1/products harus 200, dapat ${prodRes.status}`);
   const prodJson = await prodRes.json();
-  assert.ok(Array.isArray(prodJson?.data) && prodJson.data.length >= 9, 'Produk publik harus >= 9');
+  assert.ok(Array.isArray(prodJson?.data) && prodJson.data.length >= 8, 'Produk publik harus >= 8');
+  assert.ok(
+    prodJson.data.every((p) => p.published === true || p.publishStatus === 'Published'),
+    'Semua produk publik harus berstatus Published'
+  );
+  assert.ok(
+    !prodJson.data.some((p) => /contohh/i.test(`${p.sku} ${p.slug} ${p.name}`)),
+    'Produk dummy contohh/CONTOHH tidak boleh tampil di katalog publik'
+  );
+  const soundCount = prodJson.data.filter((p) => p.category === 'sound-system').length;
+  assert.equal(soundCount, 2, `Kategori sound-system harus berjumlah 2 paket, dapat ${soundCount}`);
+  assert.ok(
+    !prodJson.data.some((p) => /hupper/i.test(`${p.brand} ${p.name}`)),
+    'Ejaan merek Hupper tidak boleh muncul lagi di katalog publik'
+  );
   const pfRes = await fetch(`${BASE_URL}/api/v1/portfolio`);
   assert.equal(pfRes.status, 200, `GET /api/v1/portfolio harus 200, dapat ${pfRes.status}`);
   console.log(`[PASS] Public catalog APIs (categories, ${prodJson.data.length} products, portfolio)`);

@@ -373,6 +373,10 @@ export function closeModal(immediate = false) {
   if (immediate || prefersReducedMotion()) {
     backdrop.classList.remove('is-closing');
     backdrop.hidden = true;
+    backdrop.setAttribute('aria-hidden', 'true');
+    document.getElementById('app-modal')?.removeAttribute('aria-labelledby');
+    document.getElementById('modal-title-slot')?.replaceChildren();
+    document.getElementById('modal-body')?.replaceChildren();
     activeConfirmCallback = null;
     return;
   }
@@ -383,6 +387,10 @@ export function closeModal(immediate = false) {
     modalCloseTimer = null;
     backdrop.classList.remove('is-closing');
     backdrop.hidden = true;
+    backdrop.setAttribute('aria-hidden', 'true');
+    document.getElementById('app-modal')?.removeAttribute('aria-labelledby');
+    document.getElementById('modal-title-slot')?.replaceChildren();
+    document.getElementById('modal-body')?.replaceChildren();
     activeConfirmCallback = null;
   }, 140);
 }
@@ -398,12 +406,23 @@ export function openModal(title, htmlContent) {
     releaseFocusTrap = null;
   }
   lastTriggerEl = document.activeElement;
-  document.getElementById('modal-title').textContent = title;
+  const titleSlot = document.getElementById('modal-title-slot');
+  if (titleSlot) {
+    const h2 = document.createElement('h2');
+    h2.id = 'modal-title';
+    h2.className = 'modal-title';
+    h2.textContent = title;
+    titleSlot.replaceChildren(h2);
+  }
   document.getElementById('modal-body').innerHTML = htmlContent;
   const backdrop = document.getElementById('modal-backdrop');
   const modal = document.getElementById('app-modal');
+  if (titleSlot) {
+    modal.setAttribute('aria-labelledby', 'modal-title');
+  }
   backdrop.classList.remove('is-closing');
   backdrop.hidden = false;
+  backdrop.removeAttribute('aria-hidden');
   document.body.style.overflow = 'hidden';
   releaseFocusTrap = trapFocus(modal, closeModal);
   document.getElementById('modal-close-btn').focus();
@@ -541,7 +560,7 @@ export function openGuideModal(guideId) {
         ${highlightsHtml}
         <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid var(--color-border);">
           <button type="button" class="btn btn-primary" data-guide-ask-ai="${esc(guide.id)}">Tanyakan Topik Ini ke Dhanis AI</button>
-          <button type="button" class="btn btn-secondary" data-nav="catalog">Lihat Katalog Terkait</button>
+          <a href="#catalog" class="btn btn-secondary" data-nav="catalog">Lihat Katalog Terkait</a>
           <a class="btn btn-secondary" href="${esc(COMPANY_INFO.whatsappUrl)}" target="_blank" rel="noopener noreferrer">Konsultasi WhatsApp</a>
         </div>
       </div>

@@ -311,6 +311,8 @@ try {
                 'priceUnit' => $r['price_unit'],
                 'showPrice' => (bool)$r['show_price'],
                 'totalUnits' => (int)$r['total_units'],
+                'publishStatus' => $r['publish_status'],
+                'published' => ($r['publish_status'] === 'Published' && empty($r['deleted_at'])),
                 'dataOrigin' => $r['data_origin'],
             ];
         }, $stmt->fetchAll());
@@ -351,6 +353,8 @@ try {
             'priceUnit' => $r['price_unit'],
             'showPrice' => (bool)$r['show_price'],
             'totalUnits' => (int)$r['total_units'],
+            'publishStatus' => $r['publish_status'],
+            'published' => ($r['publish_status'] === 'Published' && empty($r['deleted_at'])),
         ]);
     }
 

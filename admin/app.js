@@ -114,28 +114,6 @@ const ROUTE_TITLES = {
   'owner-users': 'Manajemen Akun Staf | Dhanis Pro'
 };
 
-const ROUTE_LOADER_LABELS = {
-  login: 'MEMUAT PORTAL INTERNAL',
-  unauthorized: 'MEMERIKSA OTORISASI',
-  'admin-dashboard': 'MEMUAT DASHBOARD ADMIN',
-  'admin-bookings': 'MEMUAT MANAJEMEN BOOKING',
-  'admin-catalog': 'MEMUAT KATALOG ADMIN',
-  'admin-inventory': 'MEMUAT INVENTARIS UNIT',
-  'admin-quotations': 'MEMUAT DATA QUOTATION',
-  'admin-invoices': 'MEMUAT DATA INVOICE',
-  'admin-payments': 'MEMUAT VERIFIKASI PEMBAYARAN',
-  'admin-customers': 'MEMUAT DATA PELANGGAN',
-  'admin-cms': 'MEMUAT PORTOFOLIO CMS',
-  'admin-ai': 'MEMUAT DHANIS AI INTERNAL',
-  'staff-dashboard': 'MEMUAT DASHBOARD STAF',
-  'staff-schedule': 'MEMUAT JADWAL EVENT',
-  'staff-prep': 'MEMUAT CHECKLIST PERSIAPAN',
-  'staff-return': 'MEMUAT PENGEMBALIAN UNIT',
-  'owner-dashboard': 'MEMUAT DASHBOARD OWNER',
-  'owner-reports': 'MEMUAT LAPORAN EKSEKUTIF',
-  'owner-users': 'MEMUAT MANAJEMEN PENGGUNA'
-};
-
 let appBootReady = false;
 let activeRouteRelease = null;
 let routeSettleTimer = null;

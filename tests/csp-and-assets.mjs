@@ -177,7 +177,9 @@ async function main() {
   assert.ok(!compCss.includes('.reveal-on-scroll') && !compCss.includes('marquee-scroll-left'), 'Scroll opacity fade traps and infinite logo marquees must stay removed');
   assert.ok(!compCss.includes('.stage-display-accent') && !compCss.includes('.floating-fab'), 'Single-word accent H1 highlight and floating overlay pills must stay removed');
   assert.ok(!compCss.includes('.obsidian-chapter') && !compCss.includes('.estimator-total-box') && !compCss.includes('2DD4BF') && !compCss.includes('--color-obsidian'), 'Dark neon-cyan estimator box and broken obsidian vars must stay removed');
-  assert.ok(!compCss.includes('linear-gradient') && !compCss.includes('radial-gradient') && !compCss.includes('conic-gradient') && !compCss.includes('backdrop-filter') && !compCss.includes('color-mix('), 'AI-slop CSS gradients and frosted glass blurs must stay removed');
+  assert.ok(!compCss.includes('linear-gradient') && !compCss.includes('radial-gradient') && !compCss.includes('conic-gradient') && !compCss.includes('color-mix('), 'AI-slop CSS gradients and color-mix must stay removed');
+  const backdropFilterCount = (compCss.match(/(?<!-webkit-)backdrop-filter\s*:/g) || []).length;
+  assert.ok(backdropFilterCount <= 1, `backdrop-filter dose cap exceeded (max 1 on drawer backdrop, found ${backdropFilterCount})`);
   assert.ok(
     !extractHttpUrls(homeHtml).some((url) => url.hostname === 'fonts.googleapis.com'),
     'index.html must use self-hosted local .woff2 fonts without third-party Google Fonts blocking'

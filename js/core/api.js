@@ -43,6 +43,10 @@ function mergeEquipmentRows(rows) {
   state.equipment = rows.map((row) => {
     const base = existingMeta.get(row.slug || row.id) || {};
     const imgs = Array.isArray(row.images) && row.images.length > 0 ? row.images : base.gallery?.map((g) => g.src) || [];
+    const publishStatus = row.publishStatus || base.publishStatus || 'Draft';
+    const deletedAt = row.deletedAt || row.deleted_at || null;
+    const isDeleted = Boolean(deletedAt);
+    const published = !isDeleted && publishStatus === 'Published' && row.published !== false;
     return {
       ...base,
       id: row.slug || row.id,
@@ -71,7 +75,9 @@ function mergeEquipmentRows(rows) {
       maintenanceUnits: Number(row.maintenanceUnits ?? base.maintenanceUnits ?? 0),
       damagedUnits: Number(row.damagedUnits ?? base.damagedUnits ?? 0),
       bufferUnits: Number(row.bufferUnits ?? base.bufferUnits ?? 0),
-      publishStatus: row.publishStatus || 'Published',
+      publishStatus,
+      published,
+      deletedAt,
       dataOrigin: row.dataOrigin || base.dataOrigin || 'Katalog Resmi Dhanis Pro'
     };
   });

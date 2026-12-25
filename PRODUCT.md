@@ -11,7 +11,7 @@
   - Email: `dhanispro@gmail.com`
   - Instagram Resmi: `@soundsystemjogja.id` (`4.922+` pengikut)
   - Google Maps Rating: `4.8 / 5.0` (`12` ulasan terverifikasi)
-- **Operating Track Record:** Berdiri sejak 2017, 10+ tahun pengalaman produksi, 1.000+ event ditangani, 20+ jenis perlengkapan.
+- **Operating Track Record:** Berdiri sejak 2017, 9+ tahun pengalaman produksi (sejak 2017), 1.000+ event ditangani, 20+ jenis perlengkapan.
 
 ## 2. Core Mission & Users
 

@@ -77,6 +77,7 @@ function ops_fetch_equipment_list(PDO $pdo, bool $includeDrafts = true, bool $hi
             'damagedUnits' => (int)$r['damaged_units'],
             'bufferUnits' => (int)$r['buffer_units'],
             'publishStatus' => $r['publish_status'],
+            'published' => ($r['publish_status'] === 'Published' && empty($r['deleted_at'])),
             'dataOrigin' => $r['data_origin'] ?? '',
         ];
         return $item;
@@ -324,9 +325,7 @@ function ops_validate_and_store_proof(array $fileInfo): string {
 
     $finfo = finfo_open(FILEINFO_MIME_TYPE);
     $mime = $finfo ? (string)finfo_file($finfo, $tmpPath) : '';
-    if ($finfo) {
-        finfo_close($finfo);
-    }
+    unset($finfo);
     $allowed = [
         'image/jpeg' => 'jpg',
         'image/png' => 'png',
@@ -375,7 +374,7 @@ function ops_normalize_uploaded_image(string $sourcePath, string $mime): string 
     }
     $normalizedPath = tempnam(sys_get_temp_dir(), 'dhanis-image-');
     if ($normalizedPath === false) {
-        imagedestroy($image);
+        unset($image);
         json_err('STORAGE_WRITE_FAILED', 'Gagal menyiapkan gambar untuk penyimpanan.', 500);
     }
     $saved = match ($mime) {
@@ -384,7 +383,7 @@ function ops_normalize_uploaded_image(string $sourcePath, string $mime): string 
         'image/webp' => function_exists('imagewebp') && imagewebp($image, $normalizedPath, 85),
         default => false,
     };
-    imagedestroy($image);
+    unset($image);
     if (!$saved) {
         unlink($normalizedPath);
         json_err('IMAGE_PROCESSING_FAILED', 'Gagal menormalisasi gambar yang diunggah.', 422);
@@ -1497,9 +1496,7 @@ function ops_handle_serve_payment_proof(PDO $pdo, string $paymentCode): never {
 
     $finfo = finfo_open(FILEINFO_MIME_TYPE);
     $mime = $finfo ? (string)finfo_file($finfo, $full) : 'application/octet-stream';
-    if ($finfo) {
-        finfo_close($finfo);
-    }
+    unset($finfo);
     $ext = pathinfo($full, PATHINFO_EXTENSION) ?: 'bin';
 
     header('Content-Type: ' . $mime);
@@ -2227,9 +2224,7 @@ function ops_save_uploaded_image(array $fileInfo, string $targetSubdir, string $
 
     $finfo = finfo_open(FILEINFO_MIME_TYPE);
     $mime = $finfo ? (string)finfo_file($finfo, $tmpPath) : '';
-    if ($finfo) {
-        finfo_close($finfo);
-    }
+    unset($finfo);
     $allowed = [
         'image/jpeg' => 'jpg',
         'image/png' => 'png',

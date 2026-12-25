@@ -46,7 +46,6 @@ import {
   stepLightbox,
   isLightboxOpen,
   openGuideModal,
-  openLegalModal,
   openDocumentPreview,
   openUploadProofModal,
   dismissInitialPreloader,
@@ -68,7 +67,7 @@ import {
   checkEquipmentAvailabilityLive
 } from './views/catalog.js';
 import { renderBlog, renderBlogDetail, updateBlogResultsUI } from './views/blog.js';
-import { renderAbout } from './views/about.js';
+import { renderAbout, renderTerms, renderPrivacy } from './views/about.js';
 import {
   renderLogin,
   renderRegister,
@@ -84,7 +83,9 @@ const ROUTE_ALIASES = {
   'ai-agent': 'ai-customer',
   'request-form': 'rental-request',
   panduan: 'blog',
-  'tentang-kami': 'about'
+  'tentang-kami': 'about',
+  'syarat-ketentuan': 'terms',
+  'kebijakan-privasi': 'privacy'
 };
 
 const ROUTE_TITLES = {
@@ -94,6 +95,8 @@ const ROUTE_TITLES = {
   'blog-detail': 'Detail Artikel Panduan | Dhanis Pro',
   portfolio: 'Portofolio & Dokumentasi Event | Dhanis Pro',
   about: 'Tentang Kami | Dhanis Production Yogyakarta',
+  terms: 'Syarat & Ketentuan Sewa | Dhanis Production',
+  privacy: 'Kebijakan Privasi & Keamanan Data | Dhanis Production',
   'ai-customer': 'Dhanis AI Agent: Konsultasi Kebutuhan Event | Dhanis Pro',
   'rental-request': 'Form Permintaan Penyewaan | Dhanis Pro',
   'my-orders': 'Lacak & Pesanan Saya | Dhanis Pro',
@@ -101,23 +104,6 @@ const ROUTE_TITLES = {
   login: 'Masuk Akun Pelanggan | Dhanis Pro',
   register: 'Daftar Akun Pelanggan | Dhanis Pro',
   unauthorized: 'Akses Dibatasi | Dhanis Pro'
-};
-
-const ROUTE_LOADER_LABELS = {
-  home: 'MEMUAT BERANDA',
-  catalog: 'MEMUAT KATALOG PERALATAN',
-  'product-detail': 'MEMUAT DETAIL PERALATAN',
-  blog: 'MEMUAT PANDUAN EVENT',
-  'blog-detail': 'MEMUAT ARTIKEL PANDUAN',
-  portfolio: 'MEMUAT PORTOFOLIO',
-  about: 'MEMUAT PROFIL DHANIS',
-  'ai-customer': 'MEMUAT DHANIS AI AGENT',
-  'rental-request': 'MEMUAT FORM PERMINTAAN SEWA',
-  'my-orders': 'MEMUAT PESANAN SAYA',
-  profile: 'MEMUAT PROFIL AKUN',
-  login: 'MEMUAT HALAMAN MASUK',
-  register: 'MEMUAT PENDAFTARAN AKUN',
-  unauthorized: 'MEMERIKSA OTORISASI'
 };
 
 const PUBLIC_ROUTES = new Set([
@@ -128,6 +114,8 @@ const PUBLIC_ROUTES = new Set([
   'blog-detail',
   'portfolio',
   'about',
+  'terms',
+  'privacy',
   'ai-customer',
   'rental-request',
   'my-orders',
@@ -138,26 +126,9 @@ const PUBLIC_ROUTES = new Set([
 ]);
 
 let appBootReady = false;
-let activeRouteRelease = null;
-let routeSettleTimer = null;
 
-function waitFirstVisibleImage(container, timeoutMs = 180) {
-  const firstImg = container?.querySelector('img');
-  if (!firstImg || firstImg.complete) return Promise.resolve();
-  return new Promise((resolve) => {
-    let settled = false;
-    const finish = () => {
-      if (settled) return;
-      settled = true;
-      window.clearTimeout(timer);
-      firstImg.removeEventListener('load', finish);
-      firstImg.removeEventListener('error', finish);
-      resolve();
-    };
-    const timer = window.setTimeout(finish, timeoutMs);
-    firstImg.addEventListener('load', finish, { once: true });
-    firstImg.addEventListener('error', finish, { once: true });
-  });
+function isModifiedClick(e) {
+  return Boolean(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0);
 }
 
 function getPublicNavConfig() {
@@ -225,6 +196,8 @@ function getActiveNavLabel(cfg, route) {
   const targetRoute = getActiveNavRoute(route);
   const found = (cfg.items || []).find((it) => it.route === targetRoute);
   if (found) return found.label;
+  if (route === 'terms') return 'Syarat & Ketentuan';
+  if (route === 'privacy') return 'Kebijakan Privasi';
   if (route === 'login') return 'Masuk';
   if (route === 'register') return 'Daftar';
   if (route === 'unauthorized') return 'Akses Terbatas';
@@ -252,9 +225,11 @@ function renderNavigation() {
   const authLabel = document.getElementById('auth-btn-label');
   if (state.authenticated && state.authUser && state.role === 'customer') {
     authLabel.textContent = state.authUser.full_name.split(' ')[0] || 'Akun Saya';
+    authBtn.setAttribute('href', '#profile');
     authBtn.setAttribute('aria-label', 'Buka profil dan akun pelanggan');
   } else {
     authLabel.textContent = 'Masuk';
+    authBtn.setAttribute('href', '#login');
     authBtn.setAttribute('aria-label', 'Halaman masuk akun pelanggan');
   }
 
@@ -263,7 +238,7 @@ function renderNavigation() {
   if (topNav) {
     topNav.innerHTML = cfg.items
       .map(
-        (it) => `<button type="button" class="nav-btn" data-nav="${it.route}" ${activeRoute === it.route ? 'aria-current="page"' : ''}>${esc(it.label)}</button>`
+        (it) => `<a href="#${it.route}" class="nav-btn" data-nav="${it.route}" ${activeRoute === it.route ? 'aria-current="page"' : ''}>${esc(it.label)}</a>`
       )
       .join('');
   }
@@ -275,7 +250,7 @@ function renderNavigation() {
 
   bottomNav.innerHTML = cfg.bottom
     .map(
-      (it) => `<button type="button" class="bottom-nav-item" data-nav="${it.route}" ${activeRoute === it.route ? 'aria-current="page"' : ''}>${navIconSvg(it.route)}<span>${esc(it.label)}</span></button>`
+      (it) => `<a href="#${it.route}" class="bottom-nav-item" data-nav="${it.route}" ${activeRoute === it.route ? 'aria-current="page"' : ''}>${navIconSvg(it.route)}<span>${esc(it.label)}</span></a>`
     )
     .join('');
 
@@ -283,8 +258,17 @@ function renderNavigation() {
   if (rightAiLink) {
     rightAiLink.dataset.nav = 'ai-customer';
     rightAiLink.setAttribute('href', '#ai-customer');
-    if (state.route === 'ai-customer') rightAiLink.setAttribute('aria-current', 'page');
-    else rightAiLink.removeAttribute('aria-current');
+    if (state.route === 'ai-customer') {
+      rightAiLink.hidden = true;
+      rightAiLink.setAttribute('aria-hidden', 'true');
+      rightAiLink.setAttribute('tabindex', '-1');
+      rightAiLink.removeAttribute('aria-current');
+    } else {
+      rightAiLink.hidden = false;
+      rightAiLink.setAttribute('aria-hidden', 'false');
+      rightAiLink.removeAttribute('tabindex');
+      rightAiLink.removeAttribute('aria-current');
+    }
     const labelSpan = rightAiLink.querySelector('.right-nav-label');
     if (labelSpan) labelSpan.textContent = 'Dhanis AI';
     rightAiLink.setAttribute('aria-label', 'Konsultasi Paket Event dengan Dhanis AI Agent');
@@ -294,7 +278,6 @@ function renderNavigation() {
 function navigate(route, param = null, syncHash = true) {
   closeDrawer(true);
   closeModal(true);
-  const prevRoute = state.route;
   let rawRoute = route;
   let resolvedParam = param;
   if (resolvedParam === null && typeof rawRoute === 'string' && rawRoute.includes('/')) {
@@ -310,21 +293,6 @@ function navigate(route, param = null, syncHash = true) {
     state.route = normalized;
     state.routeParam = resolvedParam;
   }
-  const shouldTransitionLoad = appBootReady && state.route !== prevRoute;
-  if (shouldTransitionLoad) {
-    if (routeSettleTimer) {
-      window.clearTimeout(routeSettleTimer);
-      routeSettleTimer = null;
-    }
-    if (activeRouteRelease) {
-      activeRouteRelease();
-      activeRouteRelease = null;
-    }
-    activeRouteRelease = showAppLoader(
-      ROUTE_LOADER_LABELS[state.route] || 'MEMUAT HALAMAN',
-      { mode: 'route', delayMs: 0, minShowMs: 320, maxShowMs: 2200 }
-    );
-  }
   if (syncHash) {
     const hasParamRoute = (state.route === 'blog-detail' || state.route === 'product-detail') && state.routeParam;
     const nextHash = hasParamRoute
@@ -338,16 +306,6 @@ function navigate(route, param = null, syncHash = true) {
   const main = document.getElementById('main-content');
   if (appBootReady && main) main.focus({ preventScroll: true });
   window.scrollTo({ top: 0, behavior: 'auto' });
-  if (shouldTransitionLoad && activeRouteRelease) {
-    const releaseRef = activeRouteRelease;
-    waitFirstVisibleImage(main, 180).finally(() => {
-      routeSettleTimer = window.setTimeout(() => {
-        routeSettleTimer = null;
-        if (activeRouteRelease === releaseRef) activeRouteRelease = null;
-        releaseRef();
-      }, 20);
-    });
-  }
 }
 
 function renderApp() {
@@ -361,6 +319,8 @@ function renderApp() {
     'blog-detail': renderBlogDetail,
     portfolio: renderPortfolio,
     about: renderAbout,
+    terms: renderTerms,
+    privacy: renderPrivacy,
     'product-detail': renderProductDetail,
     'ai-customer': renderCustomerAI,
     'rental-request': renderRentalRequest,
@@ -921,15 +881,6 @@ document.addEventListener('click', async (e) => {
     updateBlogResultsUI();
     return;
   }
-  if (btn.id === 'brand-ribbon-toggle') {
-    state.marqueePaused = !state.marqueePaused;
-    const track = document.getElementById('brand-ribbon-track');
-    track?.classList.toggle('is-paused', state.marqueePaused);
-    btn.setAttribute('aria-pressed', state.marqueePaused ? 'true' : 'false');
-    btn.setAttribute('aria-label', state.marqueePaused ? 'Lanjutkan gerakan daftar merek' : 'Jeda gerakan daftar merek');
-    btn.textContent = state.marqueePaused ? 'Lanjut' : 'Jeda';
-    return;
-  }
   if (btn.id === 'retry-customer-ai-btn') {
     if (state.aiCustomerLastPrompt) {
       executeCustomerChat(state.aiCustomerLastPrompt);
@@ -955,9 +906,12 @@ document.addEventListener('click', async (e) => {
     return performServerLogout({ showToast, navigate, postLogoutRoute: 'home' });
   }
   if (btn.id === 'auth-btn') {
+    if (btn.tagName === 'A' && isModifiedClick(e)) return;
+    if (btn.tagName === 'A') e.preventDefault();
     return navigate(state.authenticated && state.authUser && state.role === 'customer' ? 'profile' : 'login');
   }
   if (btn.id === 'brand-home-link') {
+    if (btn.tagName === 'A' && isModifiedClick(e)) return;
     e.preventDefault();
     return navigate('home');
   }
@@ -993,10 +947,13 @@ document.addEventListener('click', async (e) => {
     return navigate('rental-request');
   }
   if (btn.dataset.nav) {
+    if (btn.tagName === 'A' && isModifiedClick(e)) return;
     if (btn.tagName === 'A') e.preventDefault();
     return navigate(btn.dataset.nav);
   }
   if (btn.dataset.filterCat) {
+    if (btn.tagName === 'A' && isModifiedClick(e)) return;
+    if (btn.tagName === 'A') e.preventDefault();
     state.catalogCategory = btn.dataset.filterCat;
     return navigate('catalog');
   }
@@ -1005,6 +962,8 @@ document.addEventListener('click', async (e) => {
     return renderApp();
   }
   if (btn.dataset.detailId) {
+    if (btn.tagName === 'A' && isModifiedClick(e)) return;
+    if (btn.tagName === 'A') e.preventDefault();
     state.detailPhotoIdx = 0;
     state.detailAvailResult = null;
     return navigate('product-detail', btn.dataset.detailId);
@@ -1022,6 +981,8 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (btn.dataset.brandCat) {
+    if (btn.tagName === 'A' && isModifiedClick(e)) return;
+    if (btn.tagName === 'A') e.preventDefault();
     state.catalogCategory = btn.dataset.brandCat;
     state.catalogQuery = btn.dataset.brandQ || '';
     return navigate('catalog');
@@ -1048,6 +1009,8 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (btn.dataset.segmentPf) {
+    if (btn.tagName === 'A' && isModifiedClick(e)) return;
+    if (btn.tagName === 'A') e.preventDefault();
     state.portfolioCategory = btn.dataset.segmentPf;
     return navigate('portfolio');
   }
@@ -1093,6 +1056,8 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (btn.dataset.blogDetail) {
+    if (btn.tagName === 'A' && isModifiedClick(e)) return;
+    if (btn.tagName === 'A') e.preventDefault();
     return navigate('blog-detail', btn.dataset.blogDetail);
   }
   if (btn.dataset.copyGuideUrl) {
@@ -1103,7 +1068,11 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (btn.dataset.openGuide) return openGuideModal(btn.dataset.openGuide);
-  if (btn.dataset.openLegal) return openLegalModal(btn.dataset.openLegal);
+  if (btn.dataset.openLegal) {
+    if (btn.tagName === 'A' && isModifiedClick(e)) return;
+    if (btn.tagName === 'A') e.preventDefault();
+    return navigate(btn.dataset.openLegal);
+  }
   if (btn.dataset.guideAskAi) {
     const g = TECHNICAL_GUIDES.find((x) => x.id === btn.dataset.guideAskAi);
     closeModal();

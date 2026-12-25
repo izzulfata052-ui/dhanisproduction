@@ -1,3 +1,11 @@
+export function isPublishedEquipment(item) {
+  if (!item || typeof item !== 'object') return false;
+  if (item.deletedAt || item.deleted_at) return false;
+  if (item.published !== true) return false;
+  if (item.publishStatus !== 'Published') return false;
+  return true;
+}
+
 export function esc(val) {
   return String(val ?? '')
     .replace(/&/g, '&amp;')

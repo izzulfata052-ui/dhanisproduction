@@ -18,7 +18,8 @@ import {
   rp,
   renderStars,
   renderResponsiveImg,
-  standardIconSvg
+  standardIconSvg,
+  isPublishedEquipment
 } from '../core/utils.js';
 import { state } from '../core/state.js';
 import { pulseSwap } from '../core/ui.js';
@@ -33,39 +34,41 @@ const ESTIMATOR_AUDIENCE_META = {
   small: { label: '< 150 Tamu', guests: 120, ledQty: 6 },
   medium: { label: '150 - 500 Tamu', guests: 350, ledQty: 12 },
   large: { label: '500 - 1.500 Tamu', guests: 1000, ledQty: 18 },
-  xl: { label: '1.500+ Tamu', guests: 2200, ledQty: 24 }
+  xl: { label: '1.500 - 5.000 Tamu', guests: 3000, ledQty: 24 },
+  xxl: { label: '5.000+ Audiens', guests: 6000, ledQty: 30 }
 };
 
 export function computeEstimatorPackage() {
   const est = state.estimator;
   const days = Math.min(7, Math.max(1, Number(est.days || 1)));
   const audMeta = ESTIMATOR_AUDIENCE_META[est.audience] || ESTIMATOR_AUDIENCE_META.medium;
+  const isConcert = est.eventType === 'Konser / Pentas Seni';
   const needsLineArray =
-    est.audience === 'large' ||
     est.audience === 'xl' ||
-    est.eventType === 'Konser / Pentas Seni' ||
-    (est.venueType === 'Outdoor' && est.audience !== 'small');
+    est.audience === 'xxl' ||
+    (est.audience === 'large' && est.venueType === 'Outdoor' && isConcert);
 
   const draftItems = [];
   const pushItem = (equipmentId, qty = 1) => {
-    const eq = state.equipment.find((e) => e.id === equipmentId && e.publishStatus === 'Published');
+    const eq = state.equipment.find((e) => e.id === equipmentId && isPublishedEquipment(e));
     if (!eq) return;
     draftItems.push({ equipmentId: eq.id, qty, duration: days, eq });
   };
 
+  const addons = new Set(est.addons || []);
+
   if (needsLineArray) {
     pushItem('line-array-system', 1);
     pushItem('digital-mixer-console', 1);
-    pushItem('wireless-microphone-kit', est.audience === 'xl' ? 3 : 2);
+    pushItem('wireless-microphone-kit', est.audience === 'xl' || est.audience === 'xxl' ? 3 : 2);
   } else {
     pushItem('point-source-sound', 1);
-    if (est.audience !== 'small' || est.eventType === 'Wedding') {
+    if (est.audience !== 'small' || isConcert || addons.has('backline')) {
       pushItem('digital-mixer-console', 1);
     }
     pushItem('wireless-microphone-kit', est.audience === 'small' ? 1 : 2);
   }
 
-  const addons = new Set(est.addons || []);
   if (addons.has('lighting')) pushItem('stage-lighting-rig', 1);
   if (addons.has('led')) pushItem('led-screen-videotron', audMeta.ledQty);
   if (addons.has('genset')) pushItem('silent-genset-power', 1);
@@ -119,7 +122,7 @@ function renderEstimatorResultInner() {
         <span class="estimator-total-figure">${rp(calc.subtotal)}</span>
       </div>
       <p style="font-size:0.82rem;color:var(--color-text-secondary);margin:0;">
-        Kisaran DP 30% sampai 50%: <strong style="color:var(--color-text-primary);font-variant-numeric:tabular-nums;">${rp(calc.dpMin)} &ndash; ${rp(calc.dpMax)}</strong>. Harga pasti beserta transport luar ring-road ditetapkan pada penawaran resmi Admin.
+        Kisaran DP 30% sampai 50%: <strong style="color:var(--color-text-primary);font-variant-numeric:tabular-nums;">${rp(calc.dpMin)} &ndash; ${rp(calc.dpMax)}</strong>. Harga pasti beserta transport luar Ring Road ditetapkan pada penawaran resmi Admin.
       </p>
     </div>
     <div class="estimator-cta-row">
@@ -132,12 +135,12 @@ function renderEstimatorResultInner() {
 export function renderEstimatorSection() {
   const est = state.estimator;
   const addonOptions = [
-    { key: 'lighting', label: 'Stage Lighting' },
-    { key: 'led', label: 'LED Videotron' },
-    { key: 'genset', label: 'Genset Silent' },
-    { key: 'backline', label: 'Alat Musik Band' },
-    { key: 'rigging', label: 'Rigging Panggung' }
-  ];
+    { key: 'lighting', label: 'Stage Lighting', equipmentId: 'stage-lighting-rig' },
+    { key: 'led', label: 'LED Videotron', equipmentId: 'led-screen-videotron' },
+    { key: 'genset', label: 'Genset Silent', equipmentId: 'silent-genset-power' },
+    { key: 'backline', label: 'Alat Musik Band', equipmentId: 'drum-backline-gear' },
+    { key: 'rigging', label: 'Rigging Panggung', equipmentId: 'stage-rigging-truss' }
+  ].filter((opt) => state.equipment.some((e) => e.id === opt.equipmentId && isPublishedEquipment(e)));
   return `
     <section id="estimator-section" class="estimator-sheet" aria-labelledby="estimator-heading">
       <div class="page-header" style="margin-bottom:24px;">
@@ -231,7 +234,7 @@ export function mountInteractiveMap() {
 }
 
 export function renderCustomerHome() {
-  const published = state.equipment.filter((e) => e.publishStatus === 'Published');
+  const published = state.equipment.filter((e) => isPublishedEquipment(e));
   const flagship = published.find((e) => e.id === 'line-array-system') || published[0];
   const supportingFeatured = published.filter((e) => e.id !== flagship?.id).slice(0, 3);
   const heroNeedOptions = ['Sound System', 'Lighting', 'LED Screen', 'Genset', 'Alat Musik', 'Rigging Panggung'];
@@ -261,8 +264,8 @@ export function renderCustomerHome() {
           Semua perlengkapan konser, resepsi pernikahan, acara kantor, genset silent, dan panggung rigging dikirim langsung dari gudang kami di Bantul, lengkap dengan operator dan kru lapangan hingga acara selesai.
         </p>
         <div class="stage-cta-row">
-          <button type="button" class="btn btn-primary btn-lg" data-nav="catalog">Lihat Daftar Alat</button>
-          <button type="button" class="btn btn-secondary btn-lg" data-nav="ai-customer">Tanya Dhanis AI</button>
+          <a href="#catalog" class="btn btn-primary btn-lg" data-nav="catalog">Lihat Daftar Alat</a>
+          <a href="#ai-customer" class="btn btn-secondary btn-lg" data-nav="ai-customer">Tanya Dhanis AI</a>
         </div>
         <p class="hero-proof-line">
           Beroperasi sejak ${COMPANY_INFO.sinceYear} &middot; 1.000+ acara DIY &amp; Jateng &middot; Rating Google ${GOOGLE_REVIEWS_META.score.toFixed(1)}/5 (${GOOGLE_REVIEWS_META.totalCount} ulasan)
@@ -283,7 +286,6 @@ export function renderCustomerHome() {
           <div class="hero-media-controls">
             <span id="hero-slide-counter" class="hero-slide-counter">1 / ${HERO_SLIDES.length}</span>
             <span class="hero-progress-track" aria-hidden="true"><span id="hero-progress-bar" class="hero-progress-bar is-running"></span></span>
-            <button type="button" id="hero-motion-toggle" class="motion-toggle-btn" aria-pressed="false" aria-label="Jeda pergantian foto otomatis">Jeda</button>
           </div>
         </div>
       </div>
@@ -316,17 +318,17 @@ export function renderCustomerHome() {
         <p class="page-desc" style="margin-bottom:20px;">
           Pilih salah satu kategori untuk memeriksa spesifikasi teknis, jangkauan daya, dan tarif sewa harian dari gudang kami di Bantul.
         </p>
-        <button type="button" class="btn btn-secondary" data-nav="catalog">Lihat Semua ${published.length} Paket</button>
+        <a href="#catalog" class="btn btn-secondary" data-nav="catalog">Lihat Semua ${published.length} Paket</a>
       </div>
       <div class="category-index-list">
         ${CATEGORIES.filter((c) => c.slug !== 'all')
           .map((c) => {
             const count = published.filter((e) => e.category === c.slug).length;
             return `
-            <button type="button" class="category-index-row" data-filter-cat="${c.slug}">
+            <a href="#catalog" class="category-index-row" data-filter-cat="${c.slug}">
               <span class="category-index-name">${esc(c.name)}</span>
               <span class="category-index-meta">${count} paket</span>
-            </button>`;
+            </a>`;
           })
           .join('')}
       </div>
@@ -338,7 +340,7 @@ export function renderCustomerHome() {
           <h2 id="segments-heading">Paket Berdasarkan Segmen Acara</h2>
           <p class="page-desc">Pilih segmen acara untuk mengisi cepat perkiraan alat ke kalkulator estimasi atau melihat dokumentasi proyek serupa.</p>
         </div>
-        <button type="button" class="btn btn-secondary" data-nav="about">Tentang Dhanis Production</button>
+        <a href="#about" class="btn btn-secondary" data-nav="about">Tentang Dhanis Production</a>
       </div>
       <div class="segment-grid">
         ${EVENT_SEGMENTS.map(
@@ -362,7 +364,7 @@ export function renderCustomerHome() {
               </div>
               <div class="segment-actions">
                 <button type="button" class="btn btn-primary" style="flex:1;" data-segment-preset="${esc(seg.id)}">Hitung Estimasi Paket</button>
-                <button type="button" class="equip-zoom-link" data-segment-pf="${esc(seg.portfolioCat)}">Lihat portofolio</button>
+                <a href="#portfolio" class="equip-zoom-link" data-segment-pf="${esc(seg.portfolioCat)}">Lihat portofolio</a>
               </div>
             </div>
           </article>`
@@ -378,7 +380,7 @@ export function renderCustomerHome() {
           <h2 id="feat-heading">Paket Utama &amp; Perlengkapan Pilihan</h2>
           <p class="page-desc">Setiap paket sudah mencakup instalasi, kabel utama, serta soundman atau teknisi yang standby sepanjang acara.</p>
         </div>
-        <button type="button" class="btn btn-secondary" data-nav="catalog">Buka Katalog Lengkap (${published.length} Paket)</button>
+        <a href="#catalog" class="btn btn-secondary" data-nav="catalog">Buka Katalog Lengkap (${published.length} Paket)</a>
       </div>
       ${flagship ? renderFlagshipProductCard(flagship) : ''}
       <div class="grid-3">
@@ -392,7 +394,7 @@ export function renderCustomerHome() {
           <h2 id="portfolio-home-heading">Dokumentasi Acara di Lapangan</h2>
           <p class="page-desc">Rekaman kegiatan produksi yang pernah kami tangani: panggung konser, resepsi pernikahan, acara kampus, ballroom kantor, dan suplai genset.</p>
         </div>
-        <button type="button" class="btn btn-secondary" data-nav="portfolio">Lihat Semua ${pfSource.length} Foto</button>
+        <a href="#portfolio" class="btn btn-secondary" data-nav="portfolio">Lihat Semua ${pfSource.length} Foto</a>
       </div>
       <div class="tabs-bar" style="margin-bottom:18px;border-bottom:none;padding-bottom:0;" role="group" aria-label="Filter kategori portofolio">
         ${PORTFOLIO_CATEGORIES.map(
@@ -460,10 +462,9 @@ export function renderCustomerHome() {
           <h2 id="brand-heading">Merek Perangkat &amp; Rekanan Acara</h2>
           <p class="page-desc">Pilih salah satu merek di bawah ini jika ingin langsung melihat unit terkait di daftar peralatan.</p>
         </div>
-        <button type="button" id="brand-ribbon-toggle" class="motion-toggle-btn" aria-pressed="${state.marqueePaused ? 'true' : 'false'}" aria-label="${state.marqueePaused ? 'Lanjutkan gerakan daftar merek' : 'Jeda gerakan daftar merek'}">${state.marqueePaused ? 'Lanjut' : 'Jeda'}</button>
       </div>
       <div class="brand-ribbon-viewport" aria-label="Logo merek perangkat dan partner acara Dhanis Production">
-        <div id="brand-ribbon-track" class="brand-ribbon-track${state.marqueePaused ? ' is-paused' : ''}">
+        <div id="brand-ribbon-track" class="brand-ribbon-track">
           <div class="brand-ribbon-group">
             ${MARQUEE_BRANDS.map((b) => renderBrandPill(b, false)).join('')}
           </div>
@@ -648,7 +649,7 @@ export function renderCustomerHome() {
           <h2 id="guides-heading">Catatan Lapangan &amp; Panduan Teknis</h2>
           <p class="page-desc">Bacaan singkat soal hitungan kapasitas watt sound system, beban listrik genset, hingga persiapan cek lokasi.</p>
         </div>
-        <button type="button" class="btn btn-secondary" data-nav="blog">Cari &amp; Lihat Semua Panduan</button>
+        <a href="#blog" class="btn btn-secondary" data-nav="blog">Cari &amp; Lihat Semua Panduan</a>
       </div>
       <div class="guide-grid">
         ${TECHNICAL_GUIDES.map(
@@ -668,7 +669,7 @@ export function renderCustomerHome() {
                 <p style="font-size:0.84rem;color:var(--color-text-secondary);margin:0;">${esc(g.summary)}</p>
               </div>
               <div>
-                <button type="button" class="equip-zoom-link" data-blog-detail="${esc(g.id)}">Baca catatan lengkap</button>
+                <a href="#blog-detail/${encodeURIComponent(g.id)}" class="equip-zoom-link" data-blog-detail="${esc(g.id)}">Baca catatan lengkap</a>
               </div>
             </div>
           </article>`
@@ -682,7 +683,7 @@ export function renderCustomerHome() {
           <h2 id="flow-heading">Alur Sewa dari Tanya Sampai Check Sound</h2>
           <p class="page-desc">Lima tahap pemesanan dari konsultasi awal sampai check sound hari-H.</p>
         </div>
-        <button type="button" class="btn btn-primary" data-nav="rental-request">Ajukan Sewa Sekarang</button>
+        <a href="#rental-request" class="btn btn-primary" data-nav="rental-request">Ajukan Sewa Sekarang</a>
       </div>
       <ol class="flow-timeline">
         <li class="flow-step-row">
@@ -723,7 +724,7 @@ export function renderCustomerHome() {
         <h2 id="faq-heading" style="font-size:clamp(1.45rem, 2.3vw, 1.9rem);margin-bottom:10px;">Pertanyaan yang Sering Ditanyakan</h2>
         <p class="page-desc" style="margin-bottom:18px;">Informasi seputar jangkauan luar kota, survei gedung, genset, dan cara bayar.</p>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
-          <button type="button" class="btn btn-primary" data-nav="ai-customer">Tanya Dhanis AI</button>
+          <a href="#ai-customer" class="btn btn-primary" data-nav="ai-customer">Tanya Dhanis AI</a>
           <a class="btn btn-secondary" href="${esc(COMPANY_INFO.whatsappUrl)}" target="_blank" rel="noopener noreferrer">WhatsApp 24 Jam</a>
         </div>
       </div>
@@ -766,7 +767,6 @@ export function initHomeMotion() {
   const captionEl = document.getElementById('hero-slide-caption');
   const counterEl = document.getElementById('hero-slide-counter');
   const progressBar = document.getElementById('hero-progress-bar');
-  const toggleBtn = document.getElementById('hero-motion-toggle');
 
   if (!stage || slides.length < 2) return;
 
@@ -775,27 +775,13 @@ export function initHomeMotion() {
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  let heroManualPaused = reduced;
-
-  const syncToggleBtn = () => {
-    if (!toggleBtn) return;
-    if (reduced) {
-      toggleBtn.hidden = true;
-      return;
-    }
-    toggleBtn.hidden = false;
-    toggleBtn.setAttribute('aria-pressed', heroManualPaused ? 'true' : 'false');
-    toggleBtn.setAttribute('aria-label', heroManualPaused ? 'Lanjutkan pergantian foto otomatis' : 'Jeda pergantian foto otomatis');
-    toggleBtn.textContent = heroManualPaused ? 'Lanjut' : 'Jeda';
-  };
-
   const restartProgress = () => {
     if (!progressBar) return;
     progressBar.classList.remove('is-running', 'is-paused');
     if (reduced) return;
     void progressBar.offsetWidth;
     progressBar.classList.add('is-running');
-    if (heroPaused || heroManualPaused || document.hidden) {
+    if (heroPaused || document.hidden) {
       progressBar.classList.add('is-paused');
     }
   };
@@ -826,7 +812,7 @@ export function initHomeMotion() {
       return;
     }
     heroSliderTimer = window.setInterval(() => {
-      if (!heroPaused && !heroManualPaused && !document.hidden) {
+      if (!heroPaused && !document.hidden) {
         goToHeroSlide(heroSlideIdx + 1);
       }
     }, 5200);
@@ -845,16 +831,6 @@ export function initHomeMotion() {
     }
   });
 
-  toggleBtn?.addEventListener('click', () => {
-    heroManualPaused = !heroManualPaused;
-    syncToggleBtn();
-    if (heroManualPaused) {
-      progressBar?.classList.add('is-paused');
-    } else if (!heroPaused && !document.hidden) {
-      progressBar?.classList.remove('is-paused');
-    }
-  });
-
   if (frame && !reduced) {
     frame.addEventListener('mouseenter', () => {
       heroPaused = true;
@@ -862,7 +838,7 @@ export function initHomeMotion() {
     });
     frame.addEventListener('mouseleave', () => {
       heroPaused = false;
-      if (!heroManualPaused && !document.hidden) {
+      if (!document.hidden) {
         progressBar?.classList.remove('is-paused');
       }
     });
@@ -874,17 +850,16 @@ export function initHomeMotion() {
       progressBar?.classList.add('is-paused');
       ribbonTrack?.classList.add('is-paused');
     } else {
-      if (!heroPaused && !heroManualPaused && !reduced) {
+      if (!heroPaused && !reduced) {
         progressBar?.classList.remove('is-paused');
       }
-      if (!reduced && !state.marqueePaused) {
+      if (!reduced) {
         ribbonTrack?.classList.remove('is-paused');
       }
     }
   };
   document.addEventListener('visibilitychange', heroVisibilityHandler);
 
-  syncToggleBtn();
   restartProgress();
   startAutoCycle();
 }

@@ -6,7 +6,8 @@ import {
   todayISO,
   daysBetweenInclusive,
   statusBadge,
-  hasLocalPhpApi
+  hasLocalPhpApi,
+  isPublishedEquipment
 } from '../core/utils.js';
 import {
   state,
@@ -34,7 +35,7 @@ export function renderLogin() {
           <div id="login-error" class="form-error" hidden></div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;">
             <button type="submit" id="login-submit-btn" class="btn btn-primary" style="flex:1;" ${state.authSubmitting ? 'disabled' : ''}>${state.authSubmitting ? 'Memverifikasi...' : 'Masuk Sekarang'}</button>
-            <button type="button" class="btn btn-secondary" data-nav="register">Daftar Pelanggan</button>
+            <a href="#register" class="btn btn-secondary" data-nav="register">Daftar Pelanggan</a>
           </div>
         </form>
       </div>
@@ -71,7 +72,7 @@ export function renderRegister() {
           <div id="reg-error" class="form-error" hidden></div>
           <div style="display:flex;gap:8px;margin-top:16px;">
             <button type="submit" class="btn btn-primary" style="flex:1;">Buat Akun Customer</button>
-            <button type="button" class="btn btn-secondary" data-nav="login">Kembali</button>
+            <a href="#login" class="btn btn-secondary" data-nav="login">Kembali</a>
           </div>
         </form>
       </div>
@@ -84,7 +85,7 @@ export function renderUnauthorized() {
       <span class="badge badge-error">HTTP 403 | Akses Dibatasi</span>
       <h1>Halaman Tidak Tersedia di Portal Publik</h1>
       <p class="page-desc">Halaman yang Anda buka bukan merupakan halaman publik website pelanggan Dhanis Production.</p>
-      <button type="button" class="btn btn-primary" data-nav="home">Kembali ke Beranda</button>
+      <a href="#home" class="btn btn-primary" data-nav="home">Kembali ke Beranda</a>
     </div>`;
 }
 
@@ -232,7 +233,7 @@ export function renderCustomerAI() {
                 </ul>
                 <p class="mono" style="font-weight:700;">Estimasi Awal: ${rp(calcItemsSubtotal(draftItems))}</p>`
           }
-          <button type="button" class="btn btn-primary" style="width:100%;" data-nav="rental-request">Lanjut ke Form Permintaan Sewa</button>
+          <a href="#rental-request" class="btn btn-primary" style="width:100%;" data-nav="rental-request">Lanjut ke Form Permintaan Sewa</a>
         </div>
       </div>
     </div>
@@ -348,7 +349,7 @@ export function renderRentalRequest() {
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <select id="req-add-select" class="form-control" style="flex:1;min-width:220px;">
               ${state.equipment
-                .filter((e) => e.publishStatus === 'Published')
+                .filter((e) => isPublishedEquipment(e))
                 .map((e) => `<option value="${esc(e.id)}">[${esc(e.sku)}] ${esc(e.name)} (${rp(e.unitPrice)})</option>`)
                 .join('')}
             </select>
@@ -364,7 +365,7 @@ export function renderRentalRequest() {
                   <button type="button" class="btn btn-secondary" data-quick-draft="point-source-sound">+ Point Source Sound</button>
                   <button type="button" class="btn btn-secondary" data-quick-draft="line-array-system">+ Line Array System</button>
                   <button type="button" class="btn btn-secondary" data-quick-draft="stage-lighting-rig">+ Stage Lighting</button>
-                  <button type="button" class="btn btn-primary" data-nav="ai-customer">Tanya Dhanis AI</button>
+                  <a href="#ai-customer" class="btn btn-primary" data-nav="ai-customer">Tanya Dhanis AI</a>
                 </div>
               </div>`
             : `<div class="table-wrap" style="margin:16px 0;">
@@ -491,7 +492,7 @@ export function renderMyOrders() {
         <p class="page-desc">Pantau status kode booking, setujui penawaran resmi Admin, unggah bukti transfer DP atau pelunasan, lalu cetak Invoice atau Kuitansi.</p>
       </div>
       <div class="page-actions">
-        <button type="button" class="btn btn-primary" data-nav="rental-request">Buat Permintaan Baru</button>
+        <a href="#rental-request" class="btn btn-primary" data-nav="rental-request">Buat Permintaan Baru</a>
       </div>
     </div>
 
@@ -571,8 +572,8 @@ export function renderMyOrders() {
               <h2 style="font-size:1.1rem;margin-bottom:6px;">Belum Ada Pengajuan</h2>
               <p style="max-width:48ch;margin:0 auto 14px;color:var(--color-text-secondary);">Buat permintaan sewa baru dari katalog, masuk ke akun pelanggan untuk melihat riwayat pengajuan, atau lacak kode booking lewat kolom di atas.</p>
               <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-primary" data-nav="rental-request">Buat Permintaan Sewa</button>
-                ${!state.authenticated ? `<button type="button" class="btn btn-secondary" data-nav="login">Masuk Akun Pelanggan</button>` : ''}
+                <a href="#rental-request" class="btn btn-primary" data-nav="rental-request">Buat Permintaan Sewa</a>
+                ${!state.authenticated ? `<a href="#login" class="btn btn-secondary" data-nav="login">Masuk Akun Pelanggan</a>` : ''}
               </div>
             </div>`
           : filtered
@@ -650,8 +651,8 @@ export function renderProfile() {
         <h1>Profil Akun</h1>
         <p class="page-desc">Anda belum masuk ke akun Dhanis Pro. Masuk terlebih dahulu untuk mengelola profil dan memantau riwayat pesanan akun Anda.</p>
         <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:14px;">
-          <button type="button" class="btn btn-primary" data-nav="login">Masuk ke Akun</button>
-          <button type="button" class="btn btn-secondary" data-nav="register">Daftar Pelanggan</button>
+          <a href="#login" class="btn btn-primary" data-nav="login">Masuk ke Akun</a>
+          <a href="#register" class="btn btn-secondary" data-nav="register">Daftar Pelanggan</a>
         </div>
       </div>`;
   }
@@ -663,8 +664,8 @@ export function renderProfile() {
           <p class="page-desc">Detail kontak utama yang dipakai untuk permintaan sewa dan dokumen penawaran resmi.</p>
         </div>
         <div class="page-actions">
-          <button type="button" class="btn btn-secondary" data-nav="my-orders">Lihat Pesanan Saya</button>
-          <button type="button" class="btn btn-primary" data-nav="rental-request">Buat Permintaan Sewa</button>
+          <a href="#my-orders" class="btn btn-secondary" data-nav="my-orders">Lihat Pesanan Saya</a>
+          <a href="#rental-request" class="btn btn-primary" data-nav="rental-request">Buat Permintaan Sewa</a>
         </div>
       </div>
       <form id="profile-form" class="card" style="margin-bottom:16px;">

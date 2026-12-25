@@ -1,12 +1,24 @@
-// Data publik terverifikasi Dhanis Production (https://dhanisproduction.vercel.app/).
+// Data publik terverifikasi Dhanis Production.
+
+export const BRAND_CONFIG = {
+  companyName: 'Dhanis Production',
+  legalName: 'Dhanis Production',
+  platformName: 'Dhanis Pro',
+  handle: '@soundsystemjogja.id',
+  sinceYear: 2017
+};
+
+export function getOperatingYears(refDate = new Date()) {
+  return Math.max(1, refDate.getFullYear() - BRAND_CONFIG.sinceYear);
+}
 
 export const COMPANY_INFO = {
-  brandName: 'Dhanis Production',
-  brandHandle: '@soundsystemjogja.id',
+  brandName: BRAND_CONFIG.companyName,
+  platformName: BRAND_CONFIG.platformName,
+  brandHandle: BRAND_CONFIG.handle,
   logo: './assets/images/logo/dhanis-production-logo.png',
-  sinceYear: 2017,
+  sinceYear: BRAND_CONFIG.sinceYear,
   instagramFollowers: '4.922+',
-  website: 'https://dhanisproduction.vercel.app/',
   phone: '(+62) 856-4276-0440',
   whatsapp: '6285642760440',
   whatsappUrl: 'https://wa.me/6285642760440?text=Halo+Dhanis+Production%2C+saya+ingin+bertanya+seputar+sewa+sound+system+dan+perlengkapan+event.',
@@ -92,7 +104,7 @@ export const HQ_GALLERY = [
 ];
 
 export const TRUST_STATS = [
-  { id: 'years', target: 10, suffix: '+', label: 'Tahun Pengalaman Produksi', isDecimal: false },
+  { id: 'years', target: getOperatingYears(), suffix: '+', label: 'Tahun Pengalaman Produksi', isDecimal: false },
   { id: 'events', target: 1000, suffix: '+', label: 'Event Ditangani Sejak 2017', isDecimal: false },
   { id: 'gear', target: 20, suffix: '+', label: 'Jenis Perlengkapan Tersedia', isDecimal: false },
   { id: 'rating', target: 4.8, suffix: '/5', label: 'Rating Google Maps (12 Ulasan)', isDecimal: true }
@@ -128,7 +140,7 @@ export const MARQUEE_BRANDS = [
   { name: 'Sonor', type: 'equipment', role: 'Acoustic Drum Kit', logo: './assets/images/brands/sonor.svg', categorySlug: 'alat-musik', searchKey: 'Sonor' },
   { name: 'Marshall', type: 'equipment', role: 'Guitar Amplifier', logo: './assets/images/brands/marshall.svg', categorySlug: 'alat-musik', searchKey: 'Marshall' },
   { name: 'BOSS', type: 'equipment', role: 'Effects & Stage Audio', logo: './assets/images/brands/boss.svg', categorySlug: 'alat-musik', searchKey: 'Marshall' },
-  { name: 'Hupper', type: 'equipment', role: 'Active Speaker & PA', logo: './assets/images/brands/hupper.svg', categorySlug: 'sound-system', searchKey: 'Point Source' },
+  { name: 'Hüper', type: 'equipment', role: 'Active Speaker & PA', logo: './assets/images/brands/huper.svg', categorySlug: 'sound-system', searchKey: 'Point Source' },
   { name: 'Dana Keistimewaan Jogja', type: 'partner', role: 'Partner Acara Daerah', logo: './assets/images/brands/dana-keistimewaan-jogja.svg', categorySlug: 'all', searchKey: '' },
   { name: 'Pamudan', type: 'partner', role: 'Partner & Klien Event', logo: './assets/images/brands/pamudan.svg', categorySlug: 'all', searchKey: '' },
   { name: 'KT x Media', type: 'partner', role: 'Partner Produksi Media', logo: './assets/images/brands/kt-x-media.svg', categorySlug: 'all', searchKey: '' }
@@ -137,7 +149,7 @@ export const MARQUEE_BRANDS = [
 export const CATALOG_EQUIPMENT_BRANDS = [
   { name: 'Midas', categoryLabel: 'Mixer & Audio Control', categorySlug: 'mixer-audio', searchKey: 'Midas', sourceBadge: 'Logo Situs Resmi' },
   { name: 'Yamaha', categoryLabel: 'Mixer & Sound System', categorySlug: 'mixer-audio', searchKey: 'Yamaha', sourceBadge: 'Logo Situs Resmi' },
-  { name: 'Hupper', categoryLabel: 'Sound System PA', categorySlug: 'sound-system', searchKey: '', sourceBadge: 'Logo Situs Resmi' },
+  { name: 'Hüper', categoryLabel: 'Sound System PA', categorySlug: 'sound-system', searchKey: '', sourceBadge: 'Logo Situs Resmi' },
   { name: 'Roland', categoryLabel: 'Keyboard & Ampli', categorySlug: 'alat-musik', searchKey: 'Roland', sourceBadge: 'Logo Situs Resmi' },
   { name: 'Sonor', categoryLabel: 'Drum Akustik', categorySlug: 'alat-musik', searchKey: 'Sonor', sourceBadge: 'Logo Situs Resmi' },
   { name: 'Marshall', categoryLabel: 'Amplifier Gitar', categorySlug: 'alat-musik', searchKey: 'Marshall', sourceBadge: 'Logo Situs Resmi' },
@@ -419,7 +431,7 @@ export const EVENT_SEGMENTS = [
     portfolioCat: 'konser',
     estimatorPreset: {
       eventType: 'Konser / Pentas Seni',
-      audience: 'large',
+      audience: 'xxl',
       venueType: 'Outdoor',
       addons: ['lighting', 'rigging', 'genset']
     }
@@ -485,7 +497,7 @@ export const INITIAL_EQUIPMENT = [
     categoryCode: 'SND',
     categoryLabel: 'Sound System',
     name: 'Paket Sound System Line Array 20.000W - 40.000W',
-    brand: 'Yamaha / Hupper / Pro Concert Array',
+    brand: 'Yamaha / Hüper / Pro Concert Array',
     model: 'Dual 10"/12" 2-Way Line Array + Dual 18" Sub',
     image: './assets/images/blog/panduan-memilih-sound-system.jpg',
     imageAlt: 'Paket Sound System Line Array gantung pada rigging truss dengan subwoofer dual 18 inci',
@@ -507,6 +519,7 @@ export const INITIAL_EQUIPMENT = [
     priceUnit: 'per event / hari',
     showPrice: true,
     publishStatus: 'Published',
+    published: true,
     totalUnits: 2,
     maintenanceUnits: 0,
     damagedUnits: 0,
@@ -520,7 +533,7 @@ export const INITIAL_EQUIPMENT = [
     categoryCode: 'SND',
     categoryLabel: 'Sound System',
     name: 'Paket Sound System Point Source 5.000W - 10.000W',
-    brand: 'Hupper / Yamaha / Pro Active 15" + 18" Sub',
+    brand: 'Hüper / Yamaha / Pro Active 15" + 18" Sub',
     model: 'Point Source High-SPL Package',
     image: './assets/images/blog/line-array-vs-point-source.jpg',
     imageAlt: 'Paket Sound System Point Source speaker aktif 15 inci dengan subwoofer 18 inci dan monitor panggung',
@@ -542,6 +555,7 @@ export const INITIAL_EQUIPMENT = [
     priceUnit: 'per event / hari',
     showPrice: true,
     publishStatus: 'Published',
+    published: true,
     totalUnits: 5,
     maintenanceUnits: 0,
     damagedUnits: 0,
@@ -576,6 +590,7 @@ export const INITIAL_EQUIPMENT = [
     priceUnit: 'per event / hari',
     showPrice: true,
     publishStatus: 'Published',
+    published: true,
     totalUnits: 4,
     maintenanceUnits: 1,
     damagedUnits: 0,
@@ -610,6 +625,7 @@ export const INITIAL_EQUIPMENT = [
     priceUnit: 'per unit / hari',
     showPrice: true,
     publishStatus: 'Published',
+    published: true,
     totalUnits: 16,
     maintenanceUnits: 0,
     damagedUnits: 0,
@@ -644,6 +660,7 @@ export const INITIAL_EQUIPMENT = [
     priceUnit: 'per event / hari',
     showPrice: true,
     publishStatus: 'Published',
+    published: true,
     totalUnits: 3,
     maintenanceUnits: 0,
     damagedUnits: 0,
@@ -679,6 +696,7 @@ export const INITIAL_EQUIPMENT = [
     priceUnit: 'per event / hari',
     showPrice: true,
     publishStatus: 'Published',
+    published: true,
     totalUnits: 3,
     maintenanceUnits: 0,
     damagedUnits: 0,
@@ -713,6 +731,7 @@ export const INITIAL_EQUIPMENT = [
     priceUnit: 'per shift (8 - 10 jam)',
     showPrice: true,
     publishStatus: 'Published',
+    published: true,
     totalUnits: 4,
     maintenanceUnits: 0,
     damagedUnits: 0,
@@ -748,6 +767,7 @@ export const INITIAL_EQUIPMENT = [
     priceUnit: 'per event / set',
     showPrice: true,
     publishStatus: 'Published',
+    published: true,
     totalUnits: 2,
     maintenanceUnits: 0,
     damagedUnits: 0,
@@ -782,6 +802,7 @@ export const INITIAL_EQUIPMENT = [
     priceUnit: 'per m2 / hari',
     showPrice: true,
     publishStatus: 'Published',
+    published: true,
     totalUnits: 36,
     maintenanceUnits: 2,
     damagedUnits: 0,
@@ -793,7 +814,7 @@ export const INITIAL_EQUIPMENT = [
 export const VERIFIED_FAQS = [
   {
     id: 'FAQ-01',
-    q: 'Area layanan dhanisproduction.vercel.app mencakup mana saja?',
+    q: `Area layanan ${BRAND_CONFIG.companyName} mencakup mana saja?`,
     a: 'Seluruh wilayah Daerah Istimewa Yogyakarta (Kota Jogja, Sleman, Bantul, Kulon Progo, Gunungkidul) hingga Jawa Tengah sekitar seperti Klaten, Magelang, Purworejo, dan Solo.'
   },
   {
@@ -845,7 +866,7 @@ export const LEGAL_DOCS = {
         heading: '1. Permintaan, Penawaran & Konfirmasi',
         items: [
           'Tarif yang tampil di katalog dan kalkulator estimasi merupakan harga indikatif untuk membantu perencanaan anggaran acara.',
-          'Harga final, rincian durasi multi-hari, serta biaya transportasi di luar area ring-road Yogyakarta hanya berlaku melalui Quotation resmi dari Admin.',
+          'Harga final, rincian durasi multi-hari, serta biaya transportasi di luar area Ring Road Yogyakarta hanya berlaku melalui Quotation resmi dari Admin.',
           'Pengiriman permintaan sewa maupun penerbitan Quotation belum mengunci unit. Jadwal dan stok baru dikunci setelah pelanggan menyetujui Quotation dan Admin mengonfirmasi pesanan menjadi Rental Order.',
           'Periksa kembali nama pemesan, tanggal, lokasi, kebutuhan peralatan, dan isi Quotation sebelum menyetujui.'
         ]
@@ -886,7 +907,7 @@ export const LEGAL_DOCS = {
     ]
   },
   privacy: {
-    title: 'Kebijakan Privasi & Keamanan Data Dhanis Pro',
+    title: 'Kebijakan Privasi & Keamanan Data Dhanis Production',
     updated: 'Terakhir diperbarui: 20 Desember 2026',
     sections: [
       {
@@ -911,7 +932,7 @@ export const LEGAL_DOCS = {
       {
         heading: '3. Cookie, Penyimpanan & Keamanan',
         items: [
-          'Portal menggunakan cookie sesi yang diperlukan untuk login dan perlindungan permintaan. Browser juga dapat menyimpan preferensi tampilan lokal. Menonaktifkan cookie sesi dapat membuat fitur akun tidak berfungsi.',
+          'Portal Dhanis Pro menggunakan cookie sesi yang diperlukan untuk login dan perlindungan permintaan. Browser juga dapat menyimpan preferensi tampilan lokal. Menonaktifkan cookie sesi dapat membuat fitur akun tidak berfungsi.',
           'Kami menerapkan kontrol akses berdasarkan peran, perlindungan sesi dan CSRF, serta pembatasan akses ke berkas tertentu. Tidak ada transmisi atau penyimpanan elektronik yang dapat dijamin aman sepenuhnya.',
           'Data dan catatan transaksi disimpan selama diperlukan untuk menangani pesanan, keamanan, akuntansi, dan kewajiban yang berlaku. Masa retensi dapat bergantung pada jenis catatan dan ketentuan hukum; data tidak dijanjikan dihapus segera setelah acara selesai.'
         ]

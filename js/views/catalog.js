@@ -1,6 +1,6 @@
 import { CATEGORIES, PORTFOLIO_CATEGORIES, PORTFOLIO_ITEMS } from '../data.js';
 import { calculateAvailability } from '../ai-agent.js';
-import { esc, rp, todayISO, hasLocalPhpApi, renderResponsiveImg } from '../core/utils.js';
+import { esc, rp, todayISO, hasLocalPhpApi, renderResponsiveImg, isPublishedEquipment } from '../core/utils.js';
 import { state } from '../core/state.js';
 import { showToast, pulseSwap, renderBrandLoader } from '../core/ui.js';
 
@@ -37,7 +37,7 @@ export function renderFlagshipProductCard(item) {
           <span style="font-size:0.8rem;color:var(--color-text-secondary);">${item.showPrice ? esc(item.priceUnit) : 'Penawaran khusus'}</span>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:10px;">
-          <button type="button" class="btn btn-primary" style="flex:1;" data-detail-id="${esc(item.id)}">Lihat Spesifikasi Lengkap</button>
+          <a href="#product-detail/${encodeURIComponent(item.id)}" class="btn btn-primary" style="flex:1;" data-detail-id="${esc(item.id)}">Lihat Spesifikasi Lengkap</a>
           <button type="button" class="btn btn-secondary" data-add-draft="${esc(item.id)}">+ Daftar Kebutuhan</button>
         </div>
       </div>
@@ -79,7 +79,7 @@ export function renderProductCard(item) {
         </div>
         <p style="font-size:0.75rem;color:var(--color-text-secondary);margin-bottom:12px;">Ketersediaan unit dicek sesuai tanggal acara Anda.</p>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
-          <button type="button" class="btn btn-primary" style="flex:1;" data-detail-id="${esc(item.id)}">Lihat Spesifikasi</button>
+          <a href="#product-detail/${encodeURIComponent(item.id)}" class="btn btn-primary" style="flex:1;" data-detail-id="${esc(item.id)}">Lihat Spesifikasi</a>
           <button type="button" class="btn btn-secondary" data-add-draft="${esc(item.id)}">+ Daftar</button>
         </div>
       </div>
@@ -87,7 +87,7 @@ export function renderProductCard(item) {
 }
 
 function getFilteredCatalogItems() {
-  let items = state.equipment.filter((e) => e.publishStatus === 'Published');
+  let items = state.equipment.filter((e) => isPublishedEquipment(e));
   if (state.catalogCategory !== 'all') {
     items = items.filter((e) => e.category === state.catalogCategory);
   }
@@ -108,7 +108,7 @@ function getFilteredCatalogItems() {
 
 function renderCatalogResultsInner(items) {
   if (items.length === 0) {
-    return `<div class="state-box"><h3>Unit yang dicari belum ditemukan</h3><p class="page-desc">Coba ubah kata kunci pencarian, pilih kategori lain, atau tanyakan saran paket yang sesuai untuk acara Anda.</p><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;"><button type="button" class="btn btn-secondary" id="catalog-reset-btn">Reset Filter</button><button type="button" class="btn btn-primary" data-nav="ai-customer">Tanya Paket Acara</button></div></div>`;
+    return `<div class="state-box"><h3>Unit yang dicari belum ditemukan</h3><p class="page-desc">Coba ubah kata kunci pencarian, pilih kategori lain, atau tanyakan saran paket yang sesuai untuk acara Anda.</p><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;"><button type="button" class="btn btn-secondary" id="catalog-reset-btn">Reset Filter</button><a href="#ai-customer" class="btn btn-primary" data-nav="ai-customer">Tanya Paket Acara</a></div></div>`;
   }
   return `<div class="grid-3">${items.map((item) => renderProductCard(item)).join('')}</div>`;
 }
@@ -152,13 +152,13 @@ export function renderCatalog() {
         <p class="page-desc">Jelajahi paket sound system, mixer digital, mikrofon, lighting, LED screen, alat musik backline, genset silent, dan rigging panggung.</p>
       </div>
       <div class="page-actions">
-        <button type="button" class="btn btn-secondary" data-nav="ai-customer">Tanya Dhanis AI</button>
-        <button type="button" class="btn btn-primary" data-nav="rental-request">Daftar Kebutuhan (${state.reqDraft.items.length})</button>
+        <a href="#ai-customer" class="btn btn-secondary" data-nav="ai-customer">Tanya Dhanis AI</a>
+        <a href="#rental-request" class="btn btn-primary" data-nav="rental-request">Daftar Kebutuhan (${state.reqDraft.items.length})</a>
       </div>
     </div>
 
     <div class="catalog-toolbar">
-      <div class="grid-2" style="align-items:end;">
+      <div class="catalog-controls-row">
         <div class="form-group" style="margin-bottom:0;">
           <label for="cat-search" class="form-label">Cari Perlengkapan / SKU</label>
           <input id="cat-search" type="search" class="form-control" value="${esc(state.catalogQuery)}" placeholder="Contoh: Line Array, Genset, Shure, SS-PS-10K">
@@ -172,7 +172,7 @@ export function renderCatalog() {
           </select>
         </div>
       </div>
-      <div class="tabs-bar" style="margin-top:16px;margin-bottom:0;border-bottom:none;padding-bottom:0;" role="group" aria-label="Filter kategori produk">
+      <div class="tabs-bar catalog-filter-strip" role="group" aria-label="Filter kategori produk">
         ${CATEGORIES.map(
           (c) => `<button type="button" class="tab-btn" aria-pressed="${state.catalogCategory === c.slug}" data-cat-tab="${esc(c.slug)}">${esc(c.name)}</button>`
         ).join('')}
@@ -201,7 +201,7 @@ export function renderPortfolio() {
       </div>
       <div class="page-actions">
         <a class="btn btn-secondary" href="https://www.instagram.com/soundsystemjogja.id/" target="_blank" rel="noopener noreferrer">Instagram @soundsystemjogja.id</a>
-        <button type="button" class="btn btn-primary" data-nav="ai-customer">Konsultasi Acara Serupa</button>
+        <a href="#ai-customer" class="btn btn-primary" data-nav="ai-customer">Konsultasi Acara Serupa</a>
       </div>
     </div>
 
@@ -244,9 +244,14 @@ export function renderPortfolio() {
 }
 
 export function renderProductDetail() {
-  const item = state.equipment.find((e) => e.id === state.routeParam) || state.equipment[0];
-  if (!item) return '<div class="state-box"><p>Produk tidak ditemukan.</p></div>';
-  const related = state.equipment.filter((e) => e.id !== item.id && e.publishStatus === 'Published').slice(0, 3);
+  const published = state.equipment.filter((e) => isPublishedEquipment(e));
+  const item = state.routeParam
+    ? published.find((e) => e.id === state.routeParam)
+    : published[0];
+  if (!item) {
+    return `<div class="state-box" style="max-width:560px;margin:24px auto;"><h1>Produk tidak tersedia</h1><p class="page-desc">Produk yang Anda cari tidak ditemukan atau sedang tidak tayang di katalog publik.</p><a href="#catalog" class="btn btn-primary" data-nav="catalog">Kembali ke Katalog</a></div>`;
+  }
+  const related = published.filter((e) => e.id !== item.id).slice(0, 3);
   const gallery = item.gallery && item.gallery.length > 0
     ? item.gallery
     : [{ src: item.image || './assets/images/hero/hero-banner.webp', caption: item.name }];
@@ -257,8 +262,8 @@ export function renderProductDetail() {
   return `
     <nav class="breadcrumb-nav" aria-label="Breadcrumb">
       <ol class="breadcrumb-list">
-        <li><button type="button" class="breadcrumb-link" data-nav="catalog">Katalog</button><span aria-hidden="true">/</span></li>
-        <li><button type="button" class="breadcrumb-link" data-filter-cat="${esc(item.category)}">${esc(item.categoryLabel)}</button><span aria-hidden="true">/</span></li>
+        <li><a href="#catalog" class="breadcrumb-link" data-nav="catalog">Katalog</a><span aria-hidden="true">/</span></li>
+        <li><a href="#catalog" class="breadcrumb-link" data-filter-cat="${esc(item.category)}">${esc(item.categoryLabel)}</a><span aria-hidden="true">/</span></li>
         <li aria-current="page" class="mono">${esc(item.sku)}</li>
       </ol>
     </nav>
@@ -337,7 +342,7 @@ export function renderProductDetail() {
           draftEntry
             ? `<div class="alert alert-success" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
                 <span>Sudah masuk daftar kebutuhan: <strong>${esc(draftEntry.qty)} unit</strong>.</span>
-                <button type="button" class="btn btn-secondary" data-nav="rental-request">Buka Form Permintaan</button>
+                <a href="#rental-request" class="btn btn-secondary" data-nav="rental-request">Buka Form Permintaan</a>
               </div>`
             : ''
         }

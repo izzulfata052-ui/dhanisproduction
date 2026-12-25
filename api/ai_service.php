@@ -5,7 +5,7 @@ declare(strict_types=1);
  * Server-side Dhanis AI Agent service berbasis daftar paket resmi Dhanis Production.
  * Features:
  * - Strict grounding in MariaDB catalog, deterministic inventory availability (BR-005),
- *   and verified profile/FAQ from dhanisproduction.vercel.app.
+ *   and verified profile/FAQ from Dhanis Production.
  * - Structured JSON response_format validation so SKU & prices always match MariaDB.
  * - Multi-turn conversation state via Interactions API previous_interaction_id stored in PHP $_SESSION.
  * - Failover otomatis dengan jawaban deterministik dari daftar paket resmi jika layanan bahasa offline.
@@ -203,6 +203,14 @@ function ai_map_gemini_recommendations(array $rawItems, array $catalog): array {
 
 function ai_post_interaction(string $apiKey, array $payload, int $timeoutMs): array {
     $ch = curl_init('https://generativelanguage.googleapis.com/v1/interactions');
+    if ($ch === false) {
+        return [
+            'http_code' => 0,
+            'curl_error' => 'curl_init failed',
+            'raw' => '',
+            'decoded' => null,
+        ];
+    }
     $opts = [
         CURLOPT_POST => true,
         CURLOPT_RETURNTRANSFER => true,
@@ -211,7 +219,7 @@ function ai_post_interaction(string $apiKey, array $payload, int $timeoutMs): ar
             'x-goog-api-key: ' . $apiKey,
             'Api-Revision: 2026-05-20',
         ],
-        CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+        CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}',
         CURLOPT_TIMEOUT_MS => $timeoutMs,
         CURLOPT_CONNECTTIMEOUT_MS => min(5000, $timeoutMs),
         CURLOPT_SSL_VERIFYPEER => true,
@@ -227,7 +235,7 @@ function ai_post_interaction(string $apiKey, array $payload, int $timeoutMs): ar
     $raw = curl_exec($ch);
     $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $curlErr = curl_error($ch);
-    curl_close($ch);
+    unset($ch);
 
     return [
         'http_code' => $httpCode,
@@ -541,7 +549,7 @@ function handle_ai_chat_request(PDO $pdo): never {
 
     $sources = [
         ['id' => 'DB-CATALOG', 'title' => 'Daftar Paket Resmi Dhanis Production (' . count($catalog) . ' paket)'],
-        ['id' => 'KB-PROFILE', 'title' => 'Ketentuan Layanan dhanisproduction.vercel.app'],
+        ['id' => 'KB-PROFILE', 'title' => 'Ketentuan Layanan Dhanis Production'],
     ];
     if ($mentionedDate !== null) {
         $sources[] = ['id' => 'DB-AVAIL', 'title' => 'Jadwal Unit Tanggal ' . $mentionedDate];
@@ -582,7 +590,7 @@ function handle_ai_chat_request(PDO $pdo): never {
         ],
     ];
 
-    $sysPrompt = "Anda adalah asisten konsultasi {$company['name']} ({$company['website']}). "
+    $sysPrompt = "Anda adalah asisten konsultasi {$company['name']}. "
         . "Jawab dalam Bahasa Indonesia yang jelas, ramah, lugas, dan membumi seperti admin teknis sound system di Yogyakarta (tanpa karakter em-dash, tanda seru berlebihan, atau kata klise seperti 'solusi terbaik', 'secara presisi', 'seamless', dan 'optimalisasi'). "
         . "Tulis tautan hanya dengan format [Label Singkat](https://...) atau URL polos singkat, jangan menulis [url](url). "
         . "ATURAN WAJIB:\n"
@@ -792,6 +800,9 @@ function ai_stream_gemini_interaction(
         $httpStatus = 0;
 
         $ch = curl_init('https://generativelanguage.googleapis.com/v1/interactions');
+        if ($ch === false) {
+            continue;
+        }
         $opts = [
             CURLOPT_POST => true,
             CURLOPT_RETURNTRANSFER => false,
@@ -801,7 +812,7 @@ function ai_stream_gemini_interaction(
                 'x-goog-api-key: ' . $apiKey,
                 'Api-Revision: 2026-05-20',
             ],
-            CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}',
             CURLOPT_TIMEOUT_MS => $timeoutMs,
             CURLOPT_CONNECTTIMEOUT_MS => 6000,
             CURLOPT_SSL_VERIFYPEER => true,
@@ -880,7 +891,7 @@ function ai_stream_gemini_interaction(
         curl_setopt_array($ch, $opts);
         curl_exec($ch);
         $finalCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+        unset($ch);
 
         if ($finalCode >= 200 && $finalCode < 300 && trim($fullText) !== '') {
             return [
@@ -1086,7 +1097,7 @@ function handle_ai_stream_request(PDO $pdo): never {
 
     $sources = [
         ['id' => 'DB-CATALOG', 'title' => 'Daftar Paket Resmi Dhanis Production (' . count($catalog) . ' paket)'],
-        ['id' => 'KB-PROFILE', 'title' => 'Ketentuan Layanan dhanisproduction.vercel.app'],
+        ['id' => 'KB-PROFILE', 'title' => 'Ketentuan Layanan Dhanis Production'],
     ];
     if ($mentionedDate !== null) {
         $sources[] = ['id' => 'DB-AVAIL', 'title' => 'Jadwal Unit Tanggal ' . $mentionedDate];
@@ -1094,7 +1105,7 @@ function handle_ai_stream_request(PDO $pdo): never {
 
     $escalate = $asksRestricted || (bool)preg_match('/admin|whatsapp|staf|survei|survey|penawaran\s*resmi|quotation/', $qLower);
 
-    $sysPrompt = "Anda adalah asisten konsultasi {$company['name']} ({$company['website']}). "
+    $sysPrompt = "Anda adalah asisten konsultasi {$company['name']}. "
         . "Jawab dalam Bahasa Indonesia yang alami, ramah, lugas seperti admin sound system di Yogyakarta, memakai **tebal** dan daftar '- ' seperlunya, tanpa karakter em-dash, tanpa tanda seru berlebihan, tanpa kata klise pemasaran ('solusi terbaik', 'secara presisi', 'seamless', 'optimalisasi'), tanpa menulis link ganda [url](url), dan JANGAN keluarkan JSON mentah. "
         . "ATURAN WAJIB:\n"
         . "1. Hanya rekomendasikan perlengkapan yang ada pada daftar KATALOG di bawah dan sertakan kode SKU persis (contoh: `SS-PS-10K`).\n"
