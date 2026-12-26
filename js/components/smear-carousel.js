@@ -279,12 +279,23 @@ export class SmearCarousel {
   constructor(container, options = {}) {
     if (!container) throw new Error('SmearCarousel requires a mount container element.');
     this.container = container;
+    const autoplaySec = Number.isFinite(options.autoplay) && options.autoplay > 0 ? options.autoplay : 0;
     this.opts = {
       smear: Number.isFinite(options.smear) ? options.smear : 0.35,
       flare: Number.isFinite(options.flare) ? options.flare : 0.35,
       depth: Number.isFinite(options.depth) ? options.depth : 0.18,
       spacing: Number.isFinite(options.spacing) ? options.spacing : 1.08,
       radius: Number.isFinite(options.radius) ? options.radius : 14,
+      autoplay: autoplaySec,
+      autoplayCooldownMs:
+        Number.isFinite(options.autoplayCooldownMs) && options.autoplayCooldownMs >= 0
+          ? options.autoplayCooldownMs
+          : 1200,
+      loop: options.loop !== undefined ? Boolean(options.loop) : autoplaySec > 0,
+      continuousSpeed:
+        Number.isFinite(options.continuousSpeed) && options.continuousSpeed > 0
+          ? options.continuousSpeed
+          : 0,
       ariaLabel: options.ariaLabel || 'Showcase Katalog Perlengkapan Event',
       primaryLabel: options.primaryLabel || 'Lihat Spesifikasi',
       secondaryLabel:
@@ -294,7 +305,9 @@ export class SmearCarousel {
           ? options.onPrimary
           : typeof options.onViewSpec === 'function'
             ? options.onViewSpec
-            : null,
+            : typeof options.onCardAction === 'function'
+              ? options.onCardAction
+              : null,
       onSecondary:
         typeof options.onSecondary === 'function'
           ? options.onSecondary
@@ -312,10 +325,16 @@ export class SmearCarousel {
     this.lastTime = 0;
     this.rafId = 0;
     this.destroyed = false;
-    this.inViewport = true;
+    this.inViewport = typeof IntersectionObserver !== 'function';
     this.pageVisible = !document.hidden;
     this.contextLost = false;
     this.useFallback = false;
+    this.isHovered = false;
+    this.isFocused = false;
+    this.autoplayTimer = null;
+    this.cooldownUntil = 0;
+    this.stageInteractionsBound = false;
+    this.reducedMotionMql = null;
 
     this.dragState = {
       active: false,
@@ -369,6 +388,7 @@ export class SmearCarousel {
 
     this._renderMeta(false);
     this._bindGlobalObservers();
+    this._scheduleAutoplay();
   }
 
   _buildDom() {
@@ -412,7 +432,7 @@ export class SmearCarousel {
 
     this.metaEl = document.createElement('div');
     this.metaEl.className = 'smear-meta-panel';
-    this.metaEl.setAttribute('aria-live', 'polite');
+    this.metaEl.setAttribute('aria-live', this.opts.autoplay > 0 ? 'off' : 'polite');
 
     const headRow = document.createElement('div');
     headRow.className = 'smear-meta-head';
@@ -474,30 +494,50 @@ export class SmearCarousel {
     this.rootEl.appendChild(this.metaEl);
     this.container.appendChild(this.rootEl);
 
-    this._on(this.prevBtn, 'click', () => this.goTo(this._safeActive() - 1));
-    this._on(this.nextBtn, 'click', () => this.goTo(this._safeActive() + 1));
+    this._on(this.prevBtn, 'click', () => this.goTo(this._safeActive() - 1, { userTriggered: true }));
+    this._on(this.nextBtn, 'click', () => this.goTo(this._safeActive() + 1, { userTriggered: true }));
     this._on(this.specBtn, 'click', () => {
+      this._markUserInteraction();
       const item = this._currentItem();
       if (item && this.opts.onPrimary) this.opts.onPrimary(item);
     });
     this._on(this.addBtn, 'click', () => {
+      this._markUserInteraction();
       const item = this._currentItem();
       if (item && this.opts.onSecondary) this.opts.onSecondary(item);
+    });
+    this._on(this.rootEl, 'mouseenter', () => {
+      this.isHovered = true;
+      this._stopAutoplay();
+    });
+    this._on(this.rootEl, 'mouseleave', () => {
+      this.isHovered = false;
+      this._scheduleAutoplay();
+    });
+    this._on(this.rootEl, 'focusin', () => {
+      this.isFocused = true;
+      this._stopAutoplay();
+    });
+    this._on(this.rootEl, 'focusout', (e) => {
+      if (!this.rootEl.contains(e.relatedTarget)) {
+        this.isFocused = false;
+        this._scheduleAutoplay();
+      }
     });
     this._on(this.rootEl, 'keydown', (e) => {
       if (!this.items.length) return;
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        this.goTo(this._safeActive() - 1);
+        this.goTo(this._safeActive() - 1, { userTriggered: true });
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
-        this.goTo(this._safeActive() + 1);
+        this.goTo(this._safeActive() + 1, { userTriggered: true });
       } else if (e.key === 'Home') {
         e.preventDefault();
-        this.goTo(0);
+        this.goTo(0, { userTriggered: true });
       } else if (e.key === 'End') {
         e.preventDefault();
-        this.goTo(this.items.length - 1);
+        this.goTo(this.items.length - 1, { userTriggered: true });
       }
     });
   }
@@ -706,12 +746,72 @@ export class SmearCarousel {
     });
   }
 
+  _canAutoplay() {
+    return (
+      !this.destroyed &&
+      !this.useFallback &&
+      !this.contextLost &&
+      !isReducedMotion() &&
+      this.opts.autoplay > 0 &&
+      this.items.length > 1 &&
+      this.inViewport &&
+      this.pageVisible &&
+      !this.isHovered &&
+      !this.isFocused &&
+      !this.dragState.active
+    );
+  }
+
+  _stopAutoplay() {
+    if (this.autoplayTimer) {
+      clearTimeout(this.autoplayTimer);
+      this.autoplayTimer = null;
+    }
+    if (this.rootEl) {
+      this.rootEl.dataset.autoplay =
+        this.opts.autoplay > 0 && !isReducedMotion() && !this.useFallback ? 'paused' : 'off';
+    }
+  }
+
+  _scheduleAutoplay() {
+    if (this.autoplayTimer) {
+      clearTimeout(this.autoplayTimer);
+      this.autoplayTimer = null;
+    }
+    if (!this._canAutoplay()) {
+      this._stopAutoplay();
+      return;
+    }
+    const baseMs = Math.round(this.opts.autoplay * 1000);
+    const cooldownRem = Math.max(0, this.cooldownUntil - performance.now());
+    const waitMs = Math.round(baseMs + cooldownRem);
+    if (this.rootEl) this.rootEl.dataset.autoplay = 'running';
+    this.autoplayTimer = window.setTimeout(() => {
+      this.autoplayTimer = null;
+      if (!this._canAutoplay()) {
+        this._stopAutoplay();
+        return;
+      }
+      const next = (this._safeActive() + 1) % this.items.length;
+      this.goTo(next, { fromAutoplay: true });
+      this._scheduleAutoplay();
+    }, waitMs);
+  }
+
+  _markUserInteraction() {
+    this.cooldownUntil = performance.now() + this.opts.autoplayCooldownMs;
+    this._scheduleAutoplay();
+  }
+
   _bindStageInteractions() {
+    if (this.stageInteractionsBound) return;
+    this.stageInteractionsBound = true;
     const getStepPx = () => Math.max(this.cardW * this.opts.spacing, 1);
 
     this._on(this.canvasEl, 'pointerdown', (e) => {
       if (this.useFallback || !this.items.length) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
+      this._stopAutoplay();
       this.dragState = {
         active: true,
         locked: e.pointerType === 'mouse',
@@ -738,6 +838,7 @@ export class SmearCarousel {
       if (!ds.locked) {
         if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) {
           ds.active = false;
+          this._scheduleAutoplay();
           return;
         }
         if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) {
@@ -776,13 +877,14 @@ export class SmearCarousel {
 
       if (!wasMoved) {
         this._handleCanvasClick(e.clientX);
+        this._markUserInteraction();
         return;
       }
 
       const maxIdx = Math.max(0, this.items.length - 1);
       const projected = this.pos + clamp(this.vel * 0.18, -2, 2);
       const snap = clamp(Math.round(projected), 0, maxIdx);
-      this.goTo(snap);
+      this.goTo(snap, { userTriggered: true });
     };
 
     this._on(this.canvasEl, 'pointerup', endDrag);
@@ -803,7 +905,7 @@ export class SmearCarousel {
         if (Math.abs(this.wheelAccum) >= 48) {
           const dir = this.wheelAccum > 0 ? 1 : -1;
           this.wheelAccum = 0;
-          this.goTo(this._safeActive() + dir);
+          this.goTo(this._safeActive() + dir, { userTriggered: true });
         }
         this.wheelSnapTimer = setTimeout(() => {
           this.wheelAccum = 0;
@@ -852,12 +954,38 @@ export class SmearCarousel {
         (entries) => {
           const visible = entries.some((en) => en.isIntersecting);
           this.inViewport = visible;
-          if (visible && this.pageVisible && !this.useFallback) this._wake();
-          else this._sleep();
+          if (visible && this.pageVisible && !this.useFallback) {
+            this._wake();
+            this._scheduleAutoplay();
+          } else {
+            this._sleep();
+            this._stopAutoplay();
+          }
         },
-        { threshold: 0.01 }
+        { threshold: 0.01, rootMargin: '120px' }
       );
       this.intersectionObserver.observe(this.rootEl);
+    }
+
+    if (typeof window.matchMedia === 'function') {
+      this.reducedMotionMql = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const onMotionChange = (e) => {
+        if (this.destroyed) return;
+        if (e.matches) {
+          this._stopAutoplay();
+          this._activateFallbackMode();
+        } else if (this.useFallback && this._initWebGL2()) {
+          this._bindStageInteractions();
+          this._syncTextures();
+          this._resizeStage();
+          this._warmupFrame();
+          this._wake();
+          this._scheduleAutoplay();
+        }
+      };
+      if (typeof this.reducedMotionMql.addEventListener === 'function') {
+        this._on(this.reducedMotionMql, 'change', onMotionChange);
+      }
     }
 
     this._on(document, 'visibilitychange', () => {
@@ -865,8 +993,10 @@ export class SmearCarousel {
       if (this.pageVisible && this.inViewport && !this.useFallback) {
         this.lastTime = performance.now();
         this._wake();
+        this._scheduleAutoplay();
       } else {
         this._sleep();
+        this._stopAutoplay();
       }
     });
   }
@@ -875,7 +1005,8 @@ export class SmearCarousel {
     const rect = this.stageEl.getBoundingClientRect();
     const cssW = Math.max(1, Math.round(rect.width || this.container.clientWidth || 320));
     const cssH = Math.max(240, Math.round(rect.height || 400));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const isMobileViewport = cssW < 768 || (window.innerWidth || cssW) < 768;
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobileViewport ? 1.5 : 2);
 
     this.stageWidth = cssW;
     this.stageHeight = cssH;
@@ -982,7 +1113,26 @@ export class SmearCarousel {
       const dt = clamp((now - this.lastTime) / 1000, 0.001, 0.05);
       this.lastTime = now;
 
-      if (!this.dragState.active) {
+      const continuousActive =
+        this.opts.continuousSpeed > 0 &&
+        !this.dragState.active &&
+        !this.isHovered &&
+        !this.isFocused &&
+        !isReducedMotion() &&
+        this.items.length > 1 &&
+        performance.now() >= this.cooldownUntil;
+
+      if (continuousActive) {
+        this.pos = (this.pos + this.opts.continuousSpeed * dt) % this.items.length;
+        this.target = this.pos;
+        this.vel = this.opts.continuousSpeed;
+        const nearest = clamp(Math.round(this.pos) % this.items.length, 0, this.items.length - 1);
+        if (nearest !== this.active) {
+          this.active = nearest;
+          this._renderMeta(false);
+          if (this.opts.onActiveChange) this.opts.onActiveChange(this._currentItem(), this._safeActive());
+        }
+      } else if (!this.dragState.active) {
         const diff = this.target - this.pos;
         const accel = SPRING_K * diff - SPRING_C * this.vel;
         this.vel += accel * dt;
@@ -992,6 +1142,7 @@ export class SmearCarousel {
       this._drawFrame();
 
       const settled =
+        !continuousActive &&
         !this.dragState.active &&
         Math.abs(this.pos - this.target) < 0.0005 &&
         Math.abs(this.vel) < 0.0005;
@@ -1097,16 +1248,18 @@ export class SmearCarousel {
     this.metaEl.hidden = false;
     const safe = this._safeActive();
     const item = this.items[safe];
-    this.prevBtn.disabled = safe <= 0;
-    this.nextBtn.disabled = safe >= count - 1;
+    this.prevBtn.disabled = this.opts.loop && count > 1 ? false : safe <= 0;
+    this.nextBtn.disabled = this.opts.loop && count > 1 ? false : safe >= count - 1;
 
     const kickerParts = [];
     if (item.sku) kickerParts.push(item.sku);
+    if (item.badge) kickerParts.push(item.badge);
     if (item.category) kickerParts.push(item.category);
     this.kickerEl.textContent = kickerParts.join(' · ');
     this.counterEl.textContent = `${String(safe + 1).padStart(2, '0')} / ${String(count).padStart(2, '0')}`;
     this.titleEl.textContent = item.title || '';
     this.captionEl.textContent = item.caption || '';
+    this.specBtn.textContent = item.ctaLabel || this.opts.primaryLabel;
 
     const highlights = Array.isArray(item.highlights) ? item.highlights.filter(Boolean) : [];
     if (highlights.length > 0) {
@@ -1135,9 +1288,10 @@ export class SmearCarousel {
     }
   }
 
-  goTo(index) {
+  goTo(index, meta = {}) {
     if (!this.items.length) return;
-    const safe = clamp(index, 0, this.items.length - 1);
+    const count = this.items.length;
+    const safe = this.opts.loop && count > 1 ? ((index % count) + count) % count : clamp(index, 0, count - 1);
     const changed = safe !== this._safeActive();
     this.active = safe;
     this.target = safe;
@@ -1151,6 +1305,9 @@ export class SmearCarousel {
     this._renderMeta(changed);
     if (changed && this.opts.onActiveChange) {
       this.opts.onActiveChange(this._currentItem(), safe);
+    }
+    if (meta && meta.userTriggered) {
+      this._markUserInteraction();
     }
   }
 
@@ -1169,6 +1326,7 @@ export class SmearCarousel {
       this._wake();
     }
     this._renderMeta(true);
+    this._scheduleAutoplay();
   }
 
   syncTheme() {
@@ -1207,6 +1365,7 @@ export class SmearCarousel {
   destroy() {
     if (this.destroyed) return;
     this.destroyed = true;
+    this._stopAutoplay();
     this._sleep();
     if (this.wheelSnapTimer) {
       clearTimeout(this.wheelSnapTimer);

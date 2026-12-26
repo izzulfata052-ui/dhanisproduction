@@ -56,6 +56,7 @@ export function mountCatalogShowcase(callbacks = null) {
   const cbs = activeCatalogCallbacks || {};
   activeCarousel = createSmearCarousel(host, {
     items: mapEquipmentToSmearItems(items),
+    autoplay: 4.5,
     smear: 0.35,
     flare: 0.35,
     depth: 0.18,

@@ -235,6 +235,12 @@ function getSectionCarouselConfig(sectionKey) {
       ariaLabel: 'Showcase Paket Berdasarkan Segmen Acara',
       primaryLabel: 'Hitung Estimasi Paket',
       secondaryLabel: 'Lihat Portofolio',
+      autoplay: 3.8,
+      smear: 0.32,
+      flare: 0.32,
+      depth: 0.18,
+      spacing: 1.08,
+      radius: 14,
       onPrimary: cbs.onSegmentEstimate || null,
       onSecondary: cbs.onSegmentPortfolio || null
     };
@@ -244,6 +250,12 @@ function getSectionCarouselConfig(sectionKey) {
       ariaLabel: 'Showcase Paket Utama dan Perlengkapan Pilihan',
       primaryLabel: 'Lihat Spesifikasi',
       secondaryLabel: '+ Daftar Kebutuhan',
+      autoplay: 4.3,
+      smear: 0.35,
+      flare: 0.35,
+      depth: 0.18,
+      spacing: 1.08,
+      radius: 14,
       onPrimary: cbs.onViewSpec || null,
       onSecondary: cbs.onAddToList || null
     };
@@ -253,6 +265,12 @@ function getSectionCarouselConfig(sectionKey) {
       ariaLabel: 'Showcase Dokumentasi Acara di Lapangan',
       primaryLabel: 'Lihat Foto Penuh',
       secondaryLabel: 'Lihat Semua Foto',
+      autoplay: 3.4,
+      smear: 0.4,
+      flare: 0.38,
+      depth: 0.2,
+      spacing: 1.05,
+      radius: 14,
       onPrimary: cbs.onOpenPortfolioLightbox || null,
       onSecondary: cbs.onOpenAllPortfolio || null
     };
@@ -261,6 +279,12 @@ function getSectionCarouselConfig(sectionKey) {
     ariaLabel: 'Showcase Catatan Lapangan dan Panduan Teknis',
     primaryLabel: 'Baca Catatan Lengkap',
     secondaryLabel: 'Tanya Dhanis AI',
+    autoplay: 4.8,
+    smear: 0.3,
+    flare: 0.3,
+    depth: 0.16,
+    spacing: 1.1,
+    radius: 14,
     onPrimary: cbs.onReadGuide || null,
     onSecondary: cbs.onGuideAskAi || null
   };
