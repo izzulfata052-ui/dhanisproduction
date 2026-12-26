@@ -331,6 +331,8 @@ export class SmearCarousel {
     this.useFallback = false;
     this.isHovered = false;
     this.isFocused = false;
+    this.userPaused = false;
+    this.hasAutoStepped = false;
     this.autoplayTimer = null;
     this.cooldownUntil = 0;
     this.stageInteractionsBound = false;
@@ -387,6 +389,13 @@ export class SmearCarousel {
     }
 
     this._renderMeta(false);
+    if (typeof IntersectionObserver === 'function') {
+      const r = this.rootEl.getBoundingClientRect();
+      const vh = window.innerHeight || 900;
+      this.inViewport = r.bottom >= -120 && r.top <= vh + 120;
+    } else {
+      this.inViewport = true;
+    }
     this._bindGlobalObservers();
     this._scheduleAutoplay();
   }
@@ -434,14 +443,34 @@ export class SmearCarousel {
     this.metaEl.className = 'smear-meta-panel';
     this.metaEl.setAttribute('aria-live', this.opts.autoplay > 0 ? 'off' : 'polite');
 
+    this.progressTrackEl = document.createElement('div');
+    this.progressTrackEl.className = 'smear-progress-track';
+    this.progressTrackEl.setAttribute('aria-hidden', 'true');
+    this.progressBarEl = document.createElement('span');
+    this.progressBarEl.className = 'smear-progress-bar';
+    this.progressTrackEl.appendChild(this.progressBarEl);
+
     const headRow = document.createElement('div');
     headRow.className = 'smear-meta-head';
     this.kickerEl = document.createElement('span');
     this.kickerEl.className = 'smear-meta-kicker mono';
+
+    const metaRight = document.createElement('div');
+    metaRight.className = 'smear-meta-right';
+
+    this.autoplayBtn = document.createElement('button');
+    this.autoplayBtn.type = 'button';
+    this.autoplayBtn.className = 'smear-autoplay-btn';
+    this.autoplayBtn.setAttribute('aria-pressed', 'false');
+    this.autoplayBtn.setAttribute('aria-label', 'Jeda rotasi otomatis');
+    this.autoplayBtn.textContent = 'Jeda';
+
     this.counterEl = document.createElement('span');
     this.counterEl.className = 'smear-counter mono';
+    metaRight.appendChild(this.autoplayBtn);
+    metaRight.appendChild(this.counterEl);
     headRow.appendChild(this.kickerEl);
-    headRow.appendChild(this.counterEl);
+    headRow.appendChild(metaRight);
 
     this.titleEl = document.createElement('h3');
     this.titleEl.className = 'smear-meta-title';
@@ -466,6 +495,7 @@ export class SmearCarousel {
 
     const actionsEl = document.createElement('div');
     actionsEl.className = 'smear-meta-actions';
+    this.metaActionsEl = actionsEl;
 
     this.specBtn = document.createElement('button');
     this.specBtn.type = 'button';
@@ -484,6 +514,7 @@ export class SmearCarousel {
     footerRow.appendChild(this.priceWrapEl);
     footerRow.appendChild(actionsEl);
 
+    this.metaEl.appendChild(this.progressTrackEl);
     this.metaEl.appendChild(headRow);
     this.metaEl.appendChild(this.titleEl);
     this.metaEl.appendChild(this.captionEl);
@@ -506,13 +537,28 @@ export class SmearCarousel {
       const item = this._currentItem();
       if (item && this.opts.onSecondary) this.opts.onSecondary(item);
     });
-    this._on(this.rootEl, 'mouseenter', () => {
+    this._on(this.autoplayBtn, 'click', () => {
+      this.userPaused = !this.userPaused;
+      this._syncAutoplayBtn();
+      if (this.userPaused) {
+        this._stopAutoplay();
+      } else {
+        this.isHovered = false;
+        this._scheduleAutoplay();
+      }
+    });
+    const pauseOnControl = () => {
       this.isHovered = true;
       this._stopAutoplay();
-    });
-    this._on(this.rootEl, 'mouseleave', () => {
+    };
+    const resumeFromControl = () => {
       this.isHovered = false;
       this._scheduleAutoplay();
+    };
+    [this.prevBtn, this.nextBtn, this.metaActionsEl, this.autoplayBtn].forEach((el) => {
+      if (!el) return;
+      this._on(el, 'mouseenter', pauseOnControl);
+      this._on(el, 'mouseleave', resumeFromControl);
     });
     this._on(this.rootEl, 'focusin', () => {
       this.isFocused = true;
@@ -746,6 +792,31 @@ export class SmearCarousel {
     });
   }
 
+  _syncAutoplayBtn() {
+    if (!this.autoplayBtn) return;
+    this.autoplayBtn.setAttribute('aria-pressed', this.userPaused ? 'true' : 'false');
+    this.autoplayBtn.setAttribute(
+      'aria-label',
+      this.userPaused ? 'Lanjutkan rotasi otomatis' : 'Jeda rotasi otomatis'
+    );
+    this.autoplayBtn.textContent = this.userPaused ? 'Lanjut' : 'Jeda';
+  }
+
+  _resetProgressBar() {
+    if (!this.progressBarEl) return;
+    this.progressBarEl.style.transition = 'none';
+    this.progressBarEl.style.transform = 'scaleX(0)';
+  }
+
+  _startProgressBar(durationMs) {
+    if (!this.progressBarEl || this.progressTrackEl?.hidden) return;
+    this.progressBarEl.style.transition = 'none';
+    this.progressBarEl.style.transform = 'scaleX(0)';
+    void this.progressBarEl.offsetWidth;
+    this.progressBarEl.style.transition = `transform ${Math.max(120, Math.round(durationMs))}ms linear`;
+    this.progressBarEl.style.transform = 'scaleX(1)';
+  }
+
   _canAutoplay() {
     return (
       !this.destroyed &&
@@ -756,6 +827,7 @@ export class SmearCarousel {
       this.items.length > 1 &&
       this.inViewport &&
       this.pageVisible &&
+      !this.userPaused &&
       !this.isHovered &&
       !this.isFocused &&
       !this.dragState.active
@@ -767,6 +839,7 @@ export class SmearCarousel {
       clearTimeout(this.autoplayTimer);
       this.autoplayTimer = null;
     }
+    this._resetProgressBar();
     if (this.rootEl) {
       this.rootEl.dataset.autoplay =
         this.opts.autoplay > 0 && !isReducedMotion() && !this.useFallback ? 'paused' : 'off';
@@ -783,15 +856,18 @@ export class SmearCarousel {
       return;
     }
     const baseMs = Math.round(this.opts.autoplay * 1000);
+    const stepBaseMs = !this.hasAutoStepped ? Math.min(1800, Math.round(baseMs * 0.45)) : baseMs;
     const cooldownRem = Math.max(0, this.cooldownUntil - performance.now());
-    const waitMs = Math.round(baseMs + cooldownRem);
+    const waitMs = Math.round(stepBaseMs + cooldownRem);
     if (this.rootEl) this.rootEl.dataset.autoplay = 'running';
+    this._startProgressBar(waitMs);
     this.autoplayTimer = window.setTimeout(() => {
       this.autoplayTimer = null;
       if (!this._canAutoplay()) {
         this._stopAutoplay();
         return;
       }
+      this.hasAutoStepped = true;
       const next = (this._safeActive() + 1) % this.items.length;
       this.goTo(next, { fromAutoplay: true });
       this._scheduleAutoplay();
@@ -1227,8 +1303,14 @@ export class SmearCarousel {
   _renderMeta(animate = true) {
     const count = this.items.length;
     const showNav = count > 1;
+    const showAutoplayUi = this.opts.autoplay > 0 && count > 1 && !this.useFallback && !isReducedMotion();
     this.prevBtn.hidden = !showNav;
     this.nextBtn.hidden = !showNav;
+    if (this.progressTrackEl) this.progressTrackEl.hidden = !showAutoplayUi;
+    if (this.autoplayBtn) {
+      this.autoplayBtn.hidden = !showAutoplayUi;
+      this._syncAutoplayBtn();
+    }
 
     if (!count) {
       this.kickerEl.textContent = '';

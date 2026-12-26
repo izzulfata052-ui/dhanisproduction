@@ -64,7 +64,7 @@ import {
   syncHomeShowcasesTheme,
   updateHomeSectionUI,
   syncEstimatorControlsUI
-} from './views/home.js';
+} from './views/home.js?v=20261226h';
 import {
   renderCatalog,
   renderPortfolio,
@@ -74,7 +74,7 @@ import {
   mountCatalogShowcase,
   destroyCatalogShowcase,
   syncCatalogShowcaseTheme
-} from './views/catalog.js';
+} from './views/catalog.js?v=20261226h';
 import { renderBlog, renderBlogDetail, updateBlogResultsUI } from './views/blog.js';
 import { renderAbout, renderTerms, renderPrivacy } from './views/about.js';
 import {

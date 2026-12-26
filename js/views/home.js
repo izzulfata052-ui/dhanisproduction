@@ -23,8 +23,8 @@ import {
 } from '../core/utils.js';
 import { state } from '../core/state.js';
 import { pulseSwap } from '../core/ui.js';
-import { renderFlagshipProductCard, renderProductCard } from './catalog.js';
-import { createSmearCarousel } from '../components/smear-carousel.js';
+import { renderFlagshipProductCard, renderProductCard } from './catalog.js?v=20261226h';
+import { createSmearCarousel } from '../components/smear-carousel.js?v=20261226h';
 
 const activeHomeCarousels = new Map();
 let activeHomeCallbacks = {};
