@@ -24,6 +24,353 @@ import {
 import { state } from '../core/state.js';
 import { pulseSwap } from '../core/ui.js';
 import { renderFlagshipProductCard, renderProductCard } from './catalog.js';
+import { createSmearCarousel } from '../components/smear-carousel.js';
+
+const activeHomeCarousels = new Map();
+let activeHomeCallbacks = {};
+
+function getHomeMode(sectionKey) {
+  return state.homeViewModes?.[sectionKey] === 'grid' ? 'grid' : 'carousel';
+}
+
+function renderSectionViewSwitch(sectionKey, ariaLabel) {
+  const mode = getHomeMode(sectionKey);
+  return `
+    <div class="catalog-view-switch" role="group" aria-label="${esc(ariaLabel)}">
+      <button type="button" class="tab-btn" data-home-view="${esc(sectionKey)}:carousel" aria-pressed="${mode === 'carousel'}">Tampilan Carousel</button>
+      <button type="button" class="tab-btn" data-home-view="${esc(sectionKey)}:grid" aria-pressed="${mode === 'grid'}">Tampilan Grid</button>
+    </div>`;
+}
+
+function getHomeFeaturedData() {
+  const published = state.equipment.filter((e) => isPublishedEquipment(e));
+  const flagship = published.find((e) => e.id === 'line-array-system') || published[0] || null;
+  const supportingFeatured = published.filter((e) => e.id !== flagship?.id).slice(0, 3);
+  const combined = flagship ? [flagship, ...supportingFeatured] : supportingFeatured;
+  return { published, flagship, supportingFeatured, combined };
+}
+
+function getHomePortfolioData() {
+  const pfSource = Array.isArray(state.portfolioItems) && state.portfolioItems.length > 0 ? state.portfolioItems : PORTFOLIO_ITEMS;
+  const visiblePortfolio = (
+    state.portfolioCategory === 'all'
+      ? pfSource
+      : pfSource.filter((p) => p.category === state.portfolioCategory)
+  ).slice(0, 6);
+  return { pfSource, visiblePortfolio };
+}
+
+function getHomeSectionItems(sectionKey) {
+  if (sectionKey === 'segments') {
+    return EVENT_SEGMENTS.map((seg) => ({
+      id: seg.id,
+      category: seg.badge,
+      title: seg.title,
+      caption: seg.summary,
+      highlights: seg.specs || [],
+      src: seg.image,
+      alt: `${seg.title}: ${seg.summary}`,
+      portfolioCat: seg.portfolioCat
+    }));
+  }
+  if (sectionKey === 'featured') {
+    return getHomeFeaturedData().combined.map((item) => ({
+      id: item.id,
+      slug: item.slug || item.id,
+      sku: item.sku,
+      category: item.categoryLabel,
+      title: item.name,
+      caption: item.shortDesc || `${item.brand} · ${item.model}`,
+      src: item.image || './assets/images/portfolio/portfolio-01.jpg',
+      alt: item.imageAlt || item.name,
+      price: item.showPrice !== false ? rp(item.unitPrice) : 'Hubungi Admin',
+      unit: item.showPrice !== false ? item.priceUnit : 'Penawaran khusus'
+    }));
+  }
+  if (sectionKey === 'portfolio') {
+    return getHomePortfolioData().visiblePortfolio.map((pf) => ({
+      id: pf.id,
+      category: pf.categoryLabel,
+      title: pf.title,
+      caption: pf.subtitle,
+      src: pf.src,
+      alt: `${pf.title}: ${pf.subtitle}`
+    }));
+  }
+  if (sectionKey === 'guides') {
+    return TECHNICAL_GUIDES.map((g) => ({
+      id: g.id,
+      category: g.categoryLabel || 'Panduan Teknis',
+      title: g.title,
+      caption: g.summary,
+      highlights: Array.isArray(g.highlights) ? g.highlights.slice(0, 2) : [],
+      src: g.image,
+      alt: g.title,
+      aiPrompt: g.aiPrompt
+    }));
+  }
+  return [];
+}
+
+function renderHomeSegmentsInner() {
+  if (getHomeMode('segments') === 'carousel') {
+    return `<div id="home-smear-segments" class="smear-carousel-host"></div>`;
+  }
+  return `
+    <div class="segment-grid">
+      ${EVENT_SEGMENTS.map(
+        (seg) => `
+        <article class="card card-interactive segment-card">
+          <div class="segment-photo-wrap">
+            ${renderResponsiveImg(seg.image, `${seg.title}: ${seg.summary}`, {
+              className: 'segment-photo',
+              width: 480,
+              height: 320
+            })}
+          </div>
+          <div class="segment-body">
+            <div>
+              <h3 style="font-size:1.1rem;margin-bottom:4px;">${esc(seg.title)}</h3>
+              <div class="segment-meta">${esc(seg.badge)}</div>
+              <p style="font-size:0.86rem;color:var(--color-text-secondary);margin-bottom:12px;">${esc(seg.summary)}</p>
+              <ul class="segment-spec-list">
+                ${seg.specs.map((sp) => `<li>${esc(sp)}</li>`).join('')}
+              </ul>
+            </div>
+            <div class="segment-actions">
+              <button type="button" class="btn btn-primary" style="flex:1;" data-segment-preset="${esc(seg.id)}">Hitung Estimasi Paket</button>
+              <a href="#portfolio" class="equip-zoom-link" data-segment-pf="${esc(seg.portfolioCat)}">Lihat portofolio</a>
+            </div>
+          </div>
+        </article>`
+      ).join('')}
+    </div>`;
+}
+
+function renderHomeFeaturedInner() {
+  const { flagship, supportingFeatured, combined } = getHomeFeaturedData();
+  if (combined.length === 0) {
+    return `<div class="state-box"><p class="page-desc">Daftar perlengkapan pilihan belum tersedia saat ini.</p></div>`;
+  }
+  if (getHomeMode('featured') === 'carousel') {
+    return `<div id="home-smear-featured" class="smear-carousel-host"></div>`;
+  }
+  return `
+    ${flagship ? renderFlagshipProductCard(flagship) : ''}
+    <div class="grid-3">
+      ${supportingFeatured.map((item) => renderProductCard(item)).join('')}
+    </div>`;
+}
+
+function renderHomePortfolioInner() {
+  const { visiblePortfolio } = getHomePortfolioData();
+  if (visiblePortfolio.length === 0) {
+    return `<div class="state-box"><p class="page-desc">Belum ada dokumentasi untuk kategori ini.</p></div>`;
+  }
+  if (getHomeMode('portfolio') === 'carousel') {
+    return `<div id="home-smear-portfolio" class="smear-carousel-host"></div>`;
+  }
+  return `
+    <div class="portfolio-grid">
+      ${visiblePortfolio
+        .map(
+          (pf) => `
+        <article class="card card-interactive portfolio-card">
+          <div class="portfolio-photo-wrap">
+            ${renderResponsiveImg(pf.src, `${pf.title}: ${pf.subtitle}`, {
+              className: 'portfolio-photo',
+              width: 480,
+              height: 360
+            })}
+          </div>
+          <div class="portfolio-body">
+            <div class="equip-meta-bar" style="margin-bottom:2px;">
+              <span style="font-size:0.78rem;font-weight:700;color:var(--color-text-secondary);">${esc(pf.categoryLabel)}</span>
+              <button type="button" class="equip-zoom-link" data-lightbox-pf="${esc(pf.id)}" aria-label="Lihat foto penuh: ${esc(pf.title)}">Lihat foto penuh</button>
+            </div>
+            <h3 style="margin:0;font-size:1rem;">${esc(pf.title)}</h3>
+            <p style="margin:0;font-size:0.84rem;color:var(--color-text-secondary);">${esc(pf.subtitle)}</p>
+          </div>
+        </article>`
+        )
+        .join('')}
+    </div>`;
+}
+
+function renderHomeGuidesInner() {
+  if (getHomeMode('guides') === 'carousel') {
+    return `<div id="home-smear-guides" class="smear-carousel-host"></div>`;
+  }
+  return `
+    <div class="guide-grid">
+      ${TECHNICAL_GUIDES.map(
+        (g) => `
+        <article class="card card-interactive guide-card">
+          <div class="guide-photo-wrap">
+            ${renderResponsiveImg(g.image, g.title, {
+              className: 'guide-photo',
+              width: 480,
+              height: 300
+            })}
+          </div>
+          <div class="guide-body">
+            <div>
+              <div class="guide-category-label">${esc(g.categoryLabel || 'Panduan Teknis')}</div>
+              <h3 style="font-size:1rem;margin-bottom:6px;">${esc(g.title)}</h3>
+              <p style="font-size:0.84rem;color:var(--color-text-secondary);margin:0;">${esc(g.summary)}</p>
+            </div>
+            <div>
+              <a href="#blog-detail/${encodeURIComponent(g.id)}" class="equip-zoom-link" data-blog-detail="${esc(g.id)}">Baca catatan lengkap</a>
+            </div>
+          </div>
+        </article>`
+      ).join('')}
+    </div>`;
+}
+
+function getSectionCarouselConfig(sectionKey) {
+  const cbs = activeHomeCallbacks || {};
+  if (sectionKey === 'segments') {
+    return {
+      ariaLabel: 'Showcase Paket Berdasarkan Segmen Acara',
+      primaryLabel: 'Hitung Estimasi Paket',
+      secondaryLabel: 'Lihat Portofolio',
+      onPrimary: cbs.onSegmentEstimate || null,
+      onSecondary: cbs.onSegmentPortfolio || null
+    };
+  }
+  if (sectionKey === 'featured') {
+    return {
+      ariaLabel: 'Showcase Paket Utama dan Perlengkapan Pilihan',
+      primaryLabel: 'Lihat Spesifikasi',
+      secondaryLabel: '+ Daftar Kebutuhan',
+      onPrimary: cbs.onViewSpec || null,
+      onSecondary: cbs.onAddToList || null
+    };
+  }
+  if (sectionKey === 'portfolio') {
+    return {
+      ariaLabel: 'Showcase Dokumentasi Acara di Lapangan',
+      primaryLabel: 'Lihat Foto Penuh',
+      secondaryLabel: 'Lihat Semua Foto',
+      onPrimary: cbs.onOpenPortfolioLightbox || null,
+      onSecondary: cbs.onOpenAllPortfolio || null
+    };
+  }
+  return {
+    ariaLabel: 'Showcase Catatan Lapangan dan Panduan Teknis',
+    primaryLabel: 'Baca Catatan Lengkap',
+    secondaryLabel: 'Tanya Dhanis AI',
+    onPrimary: cbs.onReadGuide || null,
+    onSecondary: cbs.onGuideAskAi || null
+  };
+}
+
+function destroyHomeSectionCarousel(sectionKey) {
+  const existing = activeHomeCarousels.get(sectionKey);
+  if (existing) {
+    existing.destroy();
+    activeHomeCarousels.delete(sectionKey);
+  }
+}
+
+export function destroyHomeShowcases() {
+  for (const carousel of activeHomeCarousels.values()) {
+    carousel.destroy();
+  }
+  activeHomeCarousels.clear();
+}
+
+export function syncHomeShowcasesTheme() {
+  for (const carousel of activeHomeCarousels.values()) {
+    carousel.syncTheme?.();
+  }
+}
+
+export function mountHomeSectionShowcase(sectionKey) {
+  destroyHomeSectionCarousel(sectionKey);
+  if (state.route !== 'home' || getHomeMode(sectionKey) !== 'carousel') return;
+  const host = document.getElementById(`home-smear-${sectionKey}`);
+  if (!host) return;
+  const items = getHomeSectionItems(sectionKey);
+  if (items.length === 0) return;
+  const cfg = getSectionCarouselConfig(sectionKey);
+  const instance = createSmearCarousel(host, {
+    items,
+    smear: 0.35,
+    flare: 0.35,
+    depth: 0.18,
+    spacing: 1.08,
+    radius: 14,
+    ...cfg
+  });
+  activeHomeCarousels.set(sectionKey, instance);
+}
+
+export function mountHomeShowcases(callbacks = null) {
+  if (callbacks && typeof callbacks === 'object') {
+    activeHomeCallbacks = callbacks;
+  }
+  destroyHomeShowcases();
+  if (state.route !== 'home') return;
+  ['segments', 'featured', 'portfolio', 'guides'].forEach((key) => mountHomeSectionShowcase(key));
+}
+
+export function updateHomeSectionUI(sectionKey) {
+  const mode = getHomeMode(sectionKey);
+  document.querySelectorAll(`[data-home-view^="${sectionKey}:"]`).forEach((btn) => {
+    const [, btnMode] = String(btn.dataset.homeView || '').split(':');
+    btn.setAttribute('aria-pressed', btnMode === mode ? 'true' : 'false');
+  });
+  if (sectionKey === 'portfolio') {
+    document.querySelectorAll('[data-pf-cat]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', btn.dataset.pfCat === state.portfolioCategory ? 'true' : 'false');
+    });
+  }
+
+  const body = document.getElementById(`home-${sectionKey}-body`);
+  if (!body) return;
+  const items = getHomeSectionItems(sectionKey);
+  const existing = activeHomeCarousels.get(sectionKey);
+  const host = document.getElementById(`home-smear-${sectionKey}`);
+
+  if (mode === 'carousel' && existing && host && items.length > 0) {
+    existing.updateItems(items);
+    return;
+  }
+
+  destroyHomeSectionCarousel(sectionKey);
+  const rendererMap = {
+    segments: renderHomeSegmentsInner,
+    featured: renderHomeFeaturedInner,
+    portfolio: renderHomePortfolioInner,
+    guides: renderHomeGuidesInner
+  };
+  const renderFn = rendererMap[sectionKey];
+  if (!renderFn) return;
+  body.innerHTML = renderFn();
+  if (mode === 'carousel' && items.length > 0) {
+    mountHomeSectionShowcase(sectionKey);
+  } else {
+    pulseSwap(body);
+  }
+}
+
+export function syncEstimatorControlsUI() {
+  const est = state.estimator;
+  const setVal = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.value = String(val);
+  };
+  setVal('est-event-type', est.eventType);
+  setVal('est-audience', est.audience);
+  setVal('est-venue-type', est.venueType);
+  setVal('est-days', est.days);
+  document.querySelectorAll('[data-est-addon]').forEach((btn) => {
+    btn.setAttribute('aria-pressed', est.addons.includes(btn.dataset.estAddon) ? 'true' : 'false');
+  });
+  updateEstimatorResultUI();
+}
 
 let heroSliderTimer = null;
 let heroSlideIdx = 0;
@@ -234,18 +581,10 @@ export function mountInteractiveMap() {
 }
 
 export function renderCustomerHome() {
-  const published = state.equipment.filter((e) => isPublishedEquipment(e));
-  const flagship = published.find((e) => e.id === 'line-array-system') || published[0];
-  const supportingFeatured = published.filter((e) => e.id !== flagship?.id).slice(0, 3);
+  const { published } = getHomeFeaturedData();
+  const { pfSource } = getHomePortfolioData();
   const heroNeedOptions = ['Sound System', 'Lighting', 'LED Screen', 'Genset', 'Alat Musik', 'Rigging Panggung'];
   const primaryHeroSlide = HERO_SLIDES[0];
-
-  const pfSource = Array.isArray(state.portfolioItems) && state.portfolioItems.length > 0 ? state.portfolioItems : PORTFOLIO_ITEMS;
-  const visiblePortfolio = (
-    state.portfolioCategory === 'all'
-      ? pfSource
-      : pfSource.filter((p) => p.category === state.portfolioCategory)
-  ).slice(0, 6);
 
   const mapSrc = getGoogleMapEmbedUrl();
   const verifiedReviews = state.clientReviews.filter((r) => r.verifiedGoogle);
@@ -340,36 +679,12 @@ export function renderCustomerHome() {
           <h2 id="segments-heading">Paket Berdasarkan Segmen Acara</h2>
           <p class="page-desc">Pilih segmen acara untuk mengisi cepat perkiraan alat ke kalkulator estimasi atau melihat dokumentasi proyek serupa.</p>
         </div>
-        <a href="#about" class="btn btn-secondary" data-nav="about">Tentang Dhanis Production</a>
+        <div class="home-section-actions">
+          ${renderSectionViewSwitch('segments', 'Pilih tampilan segmen acara')}
+          <a href="#about" class="btn btn-secondary" data-nav="about">Tentang Dhanis Production</a>
+        </div>
       </div>
-      <div class="segment-grid">
-        ${EVENT_SEGMENTS.map(
-          (seg) => `
-          <article class="card card-interactive segment-card">
-            <div class="segment-photo-wrap">
-              ${renderResponsiveImg(seg.image, `${seg.title}: ${seg.summary}`, {
-                className: 'segment-photo',
-                width: 480,
-                height: 320
-              })}
-            </div>
-            <div class="segment-body">
-              <div>
-                <h3 style="font-size:1.1rem;margin-bottom:4px;">${esc(seg.title)}</h3>
-                <div class="segment-meta">${esc(seg.badge)}</div>
-                <p style="font-size:0.86rem;color:var(--color-text-secondary);margin-bottom:12px;">${esc(seg.summary)}</p>
-                <ul class="segment-spec-list">
-                  ${seg.specs.map((sp) => `<li>${esc(sp)}</li>`).join('')}
-                </ul>
-              </div>
-              <div class="segment-actions">
-                <button type="button" class="btn btn-primary" style="flex:1;" data-segment-preset="${esc(seg.id)}">Hitung Estimasi Paket</button>
-                <a href="#portfolio" class="equip-zoom-link" data-segment-pf="${esc(seg.portfolioCat)}">Lihat portofolio</a>
-              </div>
-            </div>
-          </article>`
-        ).join('')}
-      </div>
+      <div id="home-segments-body">${renderHomeSegmentsInner()}</div>
     </section>
 
     ${renderEstimatorSection()}
@@ -380,12 +695,12 @@ export function renderCustomerHome() {
           <h2 id="feat-heading">Paket Utama &amp; Perlengkapan Pilihan</h2>
           <p class="page-desc">Setiap paket sudah mencakup instalasi, kabel utama, serta soundman atau teknisi yang standby sepanjang acara.</p>
         </div>
-        <a href="#catalog" class="btn btn-secondary" data-nav="catalog">Buka Katalog Lengkap (${published.length} Paket)</a>
+        <div class="home-section-actions">
+          ${renderSectionViewSwitch('featured', 'Pilih tampilan perlengkapan pilihan')}
+          <a href="#catalog" class="btn btn-secondary" data-nav="catalog">Buka Katalog Lengkap (${published.length} Paket)</a>
+        </div>
       </div>
-      ${flagship ? renderFlagshipProductCard(flagship) : ''}
-      <div class="grid-3">
-        ${supportingFeatured.map((item) => renderProductCard(item)).join('')}
-      </div>
+      <div id="home-featured-body">${renderHomeFeaturedInner()}</div>
     </section>
 
     <section class="editorial-section" aria-labelledby="portfolio-home-heading">
@@ -396,35 +711,15 @@ export function renderCustomerHome() {
         </div>
         <a href="#portfolio" class="btn btn-secondary" data-nav="portfolio">Lihat Semua ${pfSource.length} Foto</a>
       </div>
-      <div class="tabs-bar" style="margin-bottom:18px;border-bottom:none;padding-bottom:0;" role="group" aria-label="Filter kategori portofolio">
-        ${PORTFOLIO_CATEGORIES.map(
-          (pc) => `<button type="button" class="tab-btn" aria-pressed="${state.portfolioCategory === pc.slug}" data-pf-cat="${esc(pc.slug)}">${esc(pc.label)}</button>`
-        ).join('')}
+      <div class="home-portfolio-bar">
+        <div class="tabs-bar" role="group" aria-label="Filter kategori portofolio">
+          ${PORTFOLIO_CATEGORIES.map(
+            (pc) => `<button type="button" class="tab-btn" aria-pressed="${state.portfolioCategory === pc.slug}" data-pf-cat="${esc(pc.slug)}">${esc(pc.label)}</button>`
+          ).join('')}
+        </div>
+        ${renderSectionViewSwitch('portfolio', 'Pilih tampilan dokumentasi lapangan')}
       </div>
-      <div class="portfolio-grid">
-        ${visiblePortfolio
-          .map(
-            (pf) => `
-          <article class="card card-interactive portfolio-card">
-            <div class="portfolio-photo-wrap">
-              ${renderResponsiveImg(pf.src, `${pf.title}: ${pf.subtitle}`, {
-                className: 'portfolio-photo',
-                width: 480,
-                height: 360
-              })}
-            </div>
-            <div class="portfolio-body">
-              <div class="equip-meta-bar" style="margin-bottom:2px;">
-                <span style="font-size:0.78rem;font-weight:700;color:var(--color-text-secondary);">${esc(pf.categoryLabel)}</span>
-                <button type="button" class="equip-zoom-link" data-lightbox-pf="${esc(pf.id)}" aria-label="Lihat foto penuh: ${esc(pf.title)}">Lihat foto penuh</button>
-              </div>
-              <h3 style="margin:0;font-size:1rem;">${esc(pf.title)}</h3>
-              <p style="margin:0;font-size:0.84rem;color:var(--color-text-secondary);">${esc(pf.subtitle)}</p>
-            </div>
-          </article>`
-          )
-          .join('')}
-      </div>
+      <div id="home-portfolio-body">${renderHomePortfolioInner()}</div>
     </section>
 
     <section class="editorial-section" aria-labelledby="std-heading">
@@ -649,32 +944,12 @@ export function renderCustomerHome() {
           <h2 id="guides-heading">Catatan Lapangan &amp; Panduan Teknis</h2>
           <p class="page-desc">Bacaan singkat soal hitungan kapasitas watt sound system, beban listrik genset, hingga persiapan cek lokasi.</p>
         </div>
-        <a href="#blog" class="btn btn-secondary" data-nav="blog">Cari &amp; Lihat Semua Panduan</a>
+        <div class="home-section-actions">
+          ${renderSectionViewSwitch('guides', 'Pilih tampilan catatan lapangan')}
+          <a href="#blog" class="btn btn-secondary" data-nav="blog">Cari &amp; Lihat Semua Panduan</a>
+        </div>
       </div>
-      <div class="guide-grid">
-        ${TECHNICAL_GUIDES.map(
-          (g) => `
-          <article class="card card-interactive guide-card">
-            <div class="guide-photo-wrap">
-              ${renderResponsiveImg(g.image, g.title, {
-                className: 'guide-photo',
-                width: 480,
-                height: 300
-              })}
-            </div>
-            <div class="guide-body">
-              <div>
-                <div class="guide-category-label">${esc(g.categoryLabel || 'Panduan Teknis')}</div>
-                <h3 style="font-size:1rem;margin-bottom:6px;">${esc(g.title)}</h3>
-                <p style="font-size:0.84rem;color:var(--color-text-secondary);margin:0;">${esc(g.summary)}</p>
-              </div>
-              <div>
-                <a href="#blog-detail/${encodeURIComponent(g.id)}" class="equip-zoom-link" data-blog-detail="${esc(g.id)}">Baca catatan lengkap</a>
-              </div>
-            </div>
-          </article>`
-        ).join('')}
-      </div>
+      <div id="home-guides-body">${renderHomeGuidesInner()}</div>
     </section>
 
     <section class="editorial-section flow-section" aria-labelledby="flow-heading">

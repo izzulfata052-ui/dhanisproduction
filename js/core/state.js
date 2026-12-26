@@ -77,6 +77,13 @@ export const state = {
   catalogQuery: '',
   catalogCategory: 'all',
   catalogSort: 'default',
+  catalogViewMode: 'carousel',
+  homeViewModes: {
+    segments: 'carousel',
+    featured: 'carousel',
+    portfolio: 'carousel',
+    guides: 'carousel'
+  },
   blogQuery: '',
   blogCategory: 'all',
   heroSelectedNeeds: [],

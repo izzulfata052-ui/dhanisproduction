@@ -3,6 +3,68 @@ import { calculateAvailability } from '../ai-agent.js';
 import { esc, rp, todayISO, hasLocalPhpApi, renderResponsiveImg, isPublishedEquipment } from '../core/utils.js';
 import { state } from '../core/state.js';
 import { showToast, pulseSwap, renderBrandLoader } from '../core/ui.js';
+import { createSmearCarousel } from '../components/smear-carousel.js';
+
+let activeCarousel = null;
+let activeCatalogCallbacks = null;
+
+function mapEquipmentToSmearItems(items) {
+  return items.map((item) => ({
+    id: item.id,
+    slug: item.slug || item.id,
+    sku: item.sku,
+    category: item.categoryLabel,
+    title: item.name,
+    caption: item.shortDesc || `${item.brand} · ${item.model}`,
+    src: item.image || './assets/images/portfolio/portfolio-01.jpg',
+    alt: item.imageAlt || item.name,
+    price: item.showPrice !== false ? rp(item.unitPrice) : 'Hubungi Admin',
+    unit: item.showPrice !== false ? item.priceUnit : 'Penawaran khusus'
+  }));
+}
+
+export function destroyCatalogShowcase() {
+  if (activeCarousel) {
+    activeCarousel.destroy();
+    activeCarousel = null;
+  }
+}
+
+export function syncCatalogShowcaseTheme() {
+  activeCarousel?.syncTheme?.();
+}
+
+export function mountCatalogShowcase(callbacks = null) {
+  if (callbacks && typeof callbacks === 'object') {
+    activeCatalogCallbacks = callbacks;
+  }
+  if (state.route !== 'catalog' || state.catalogViewMode !== 'carousel') {
+    destroyCatalogShowcase();
+    return;
+  }
+  const items = getFilteredCatalogItems();
+  if (items.length === 0) {
+    destroyCatalogShowcase();
+    return;
+  }
+  const host = document.getElementById('catalog-smear-root');
+  if (!host) {
+    destroyCatalogShowcase();
+    return;
+  }
+  destroyCatalogShowcase();
+  const cbs = activeCatalogCallbacks || {};
+  activeCarousel = createSmearCarousel(host, {
+    items: mapEquipmentToSmearItems(items),
+    smear: 0.35,
+    flare: 0.35,
+    depth: 0.18,
+    spacing: 1.08,
+    radius: 14,
+    onViewSpec: typeof cbs.onViewSpec === 'function' ? cbs.onViewSpec : null,
+    onAddToList: typeof cbs.onAddToList === 'function' ? cbs.onAddToList : null
+  });
+}
 
 export function renderFlagshipProductCard(item) {
   const imgSrc = item.image || './assets/images/hero/hero-banner.webp';
@@ -110,6 +172,9 @@ function renderCatalogResultsInner(items) {
   if (items.length === 0) {
     return `<div class="state-box"><h3>Unit yang dicari belum ditemukan</h3><p class="page-desc">Coba ubah kata kunci pencarian, pilih kategori lain, atau tanyakan saran paket yang sesuai untuk acara Anda.</p><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;"><button type="button" class="btn btn-secondary" id="catalog-reset-btn">Reset Filter</button><a href="#ai-customer" class="btn btn-primary" data-nav="ai-customer">Tanya Paket Acara</a></div></div>`;
   }
+  if (state.catalogViewMode === 'carousel') {
+    return `<div id="catalog-smear-root" class="smear-carousel-host"></div>`;
+  }
   return `<div class="grid-3">${items.map((item) => renderProductCard(item)).join('')}</div>`;
 }
 
@@ -137,8 +202,26 @@ export function updateCatalogResultsUI() {
   const activeBarWrap = document.getElementById('catalog-active-filters');
   if (heading) heading.textContent = `Daftar Perlengkapan (${items.length} produk)`;
   if (activeBarWrap) activeBarWrap.innerHTML = renderCatalogActiveFiltersHtml();
-  if (container) {
-    container.innerHTML = renderCatalogResultsInner(items);
+
+  document.querySelectorAll('[data-cat-tab]').forEach((el) => {
+    el.setAttribute('aria-pressed', el.dataset.catTab === state.catalogCategory ? 'true' : 'false');
+  });
+  document.querySelectorAll('[data-catalog-view]').forEach((el) => {
+    el.setAttribute('aria-pressed', el.dataset.catalogView === state.catalogViewMode ? 'true' : 'false');
+  });
+
+  if (!container) return;
+  const existingHost = document.getElementById('catalog-smear-root');
+  if (state.catalogViewMode === 'carousel' && activeCarousel && existingHost && items.length > 0) {
+    activeCarousel.updateItems(mapEquipmentToSmearItems(items));
+    return;
+  }
+
+  destroyCatalogShowcase();
+  container.innerHTML = renderCatalogResultsInner(items);
+  if (state.catalogViewMode === 'carousel' && items.length > 0) {
+    mountCatalogShowcase(activeCatalogCallbacks);
+  } else {
     pulseSwap(container);
   }
 }
@@ -153,7 +236,7 @@ export function renderCatalog() {
       </div>
       <div class="page-actions">
         <a href="#ai-customer" class="btn btn-secondary" data-nav="ai-customer">Tanya Dhanis AI</a>
-        <a href="#rental-request" class="btn btn-primary" data-nav="rental-request">Daftar Kebutuhan (${state.reqDraft.items.length})</a>
+        <a href="#rental-request" id="catalog-draft-link" class="btn btn-primary" data-nav="rental-request">Daftar Kebutuhan (${state.reqDraft.items.length})</a>
       </div>
     </div>
 
@@ -181,7 +264,13 @@ export function renderCatalog() {
     </div>
 
     <section aria-labelledby="catalog-results-heading">
-      <h2 id="catalog-results-heading" style="font-size:1.1rem;margin:0 0 14px;">Daftar Perlengkapan (${items.length} produk)</h2>
+      <div class="catalog-results-header">
+        <h2 id="catalog-results-heading" style="font-size:1.1rem;margin:0;">Daftar Perlengkapan (${items.length} produk)</h2>
+        <div class="catalog-view-switch" role="group" aria-label="Pilih tampilan katalog">
+          <button type="button" class="tab-btn" data-catalog-view="carousel" aria-pressed="${state.catalogViewMode === 'carousel'}">Tampilan Carousel</button>
+          <button type="button" class="tab-btn" data-catalog-view="grid" aria-pressed="${state.catalogViewMode === 'grid'}">Tampilan Grid</button>
+        </div>
+      </div>
       <div id="catalog-results-body">${renderCatalogResultsInner(items)}</div>
     </section>
   `;

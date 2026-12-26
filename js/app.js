@@ -57,14 +57,22 @@ import {
   computeEstimatorPackage,
   updateEstimatorResultUI,
   mountInteractiveMap,
-  initHomeMotion
+  initHomeMotion,
+  mountHomeShowcases,
+  destroyHomeShowcases,
+  syncHomeShowcasesTheme,
+  updateHomeSectionUI,
+  syncEstimatorControlsUI
 } from './views/home.js';
 import {
   renderCatalog,
   renderPortfolio,
   renderProductDetail,
   updateCatalogResultsUI,
-  checkEquipmentAvailabilityLive
+  checkEquipmentAvailabilityLive,
+  mountCatalogShowcase,
+  destroyCatalogShowcase,
+  syncCatalogShowcaseTheme
 } from './views/catalog.js';
 import { renderBlog, renderBlogDetail, updateBlogResultsUI } from './views/blog.js';
 import { renderAbout, renderTerms, renderPrivacy } from './views/about.js';
@@ -308,7 +316,20 @@ function navigate(route, param = null, syncHash = true) {
   window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
+function syncDraftCountBadges() {
+  const count = state.reqDraft.items.length;
+  document.querySelectorAll('#desktop-top-nav [data-nav="rental-request"], #mobile-drawer-content [data-nav="rental-request"]').forEach((el) => {
+    el.textContent = `Permintaan (${count})`;
+  });
+  const catalogDraftLink = document.getElementById('catalog-draft-link');
+  if (catalogDraftLink) {
+    catalogDraftLink.textContent = `Daftar Kebutuhan (${count})`;
+  }
+}
+
 function renderApp() {
+  destroyCatalogShowcase();
+  destroyHomeShowcases();
   updateDocumentTitle();
   renderNavigation();
   const main = document.getElementById('main-content');
@@ -333,6 +354,72 @@ function renderApp() {
   const fn = routeMap[state.route] || renderCustomerHome;
   main.innerHTML = `<div class="route-fade-in">${fn()}</div>`;
   bindViewEvents();
+  if (state.route === 'home') {
+    mountHomeShowcases({
+      onSegmentEstimate: (item) => {
+        const seg = EVENT_SEGMENTS.find((s) => s.id === item?.id);
+        if (!seg?.estimatorPreset) return;
+        state.estimator.eventType = seg.estimatorPreset.eventType;
+        state.estimator.audience = seg.estimatorPreset.audience;
+        state.estimator.venueType = seg.estimatorPreset.venueType;
+        state.estimator.addons = [...seg.estimatorPreset.addons];
+        syncEstimatorControlsUI();
+        document.getElementById('estimator-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        showToast(`Set estimasi segmen "${seg.title}" dimuat ke kalkulator.`);
+      },
+      onSegmentPortfolio: (item) => {
+        state.portfolioCategory = item?.portfolioCat || 'all';
+        navigate('portfolio');
+      },
+      onViewSpec: (item) => {
+        if (!item) return;
+        state.detailPhotoIdx = 0;
+        state.detailAvailResult = null;
+        navigate('product-detail', item.slug || item.id);
+      },
+      onAddToList: (item) => {
+        if (!item) return;
+        const eq = addItemToDraft(item.id);
+        syncDraftCountBadges();
+        showToast(`${eq ? eq.name : item.title || item.id} ditambahkan ke daftar kebutuhan.`);
+      },
+      onOpenPortfolioLightbox: (item) => {
+        const pfSource = Array.isArray(state.portfolioItems) && state.portfolioItems.length > 0 ? state.portfolioItems : PORTFOLIO_ITEMS;
+        const pfIdx = pfSource.findIndex((p) => p.id === item?.id);
+        if (pfIdx >= 0) {
+          openLightbox(
+            pfSource.map((p) => ({ src: p.src, title: p.title, subtitle: `${p.categoryLabel} | ${p.subtitle}` })),
+            pfIdx,
+            'Galeri Dokumentasi Event'
+          );
+        }
+      },
+      onOpenAllPortfolio: () => navigate('portfolio'),
+      onReadGuide: (item) => {
+        if (item?.id) navigate('blog-detail', item.id);
+      },
+      onGuideAskAi: (item) => {
+        navigate('ai-customer');
+        if (item?.aiPrompt) executeCustomerChat(item.aiPrompt);
+      }
+    });
+  }
+  if (state.route === 'catalog') {
+    mountCatalogShowcase({
+      onViewSpec: (item) => {
+        if (!item) return;
+        state.detailPhotoIdx = 0;
+        state.detailAvailResult = null;
+        navigate('product-detail', item.slug || item.id);
+      },
+      onAddToList: (item) => {
+        if (!item) return;
+        const eq = addItemToDraft(item.id);
+        syncDraftCountBadges();
+        showToast(`${eq ? eq.name : item.title || item.id} ditambahkan ke daftar kebutuhan.`);
+      }
+    });
+  }
   initHomeMotion();
 }
 
@@ -841,12 +928,18 @@ document.addEventListener('click', async (e) => {
     state.catalogQuery = '';
     state.catalogCategory = 'all';
     state.catalogSort = 'default';
-    renderApp();
+    const searchEl = document.getElementById('cat-search');
+    if (searchEl) searchEl.value = '';
+    const sortEl = document.getElementById('cat-sort');
+    if (sortEl) sortEl.value = 'default';
+    if (state.route === 'catalog') updateCatalogResultsUI();
+    else renderApp();
     return;
   }
   if (btn.id === 'catalog-clear-cat') {
     state.catalogCategory = 'all';
-    renderApp();
+    if (state.route === 'catalog') updateCatalogResultsUI();
+    else renderApp();
     return;
   }
   if (btn.id === 'catalog-clear-query') {
@@ -920,6 +1013,8 @@ document.addEventListener('click', async (e) => {
     state.theme = state.theme === 'light' ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', state.theme);
     syncThemeToggleUI();
+    syncCatalogShowcaseTheme();
+    syncHomeShowcasesTheme();
     persistPreferences();
     void document.documentElement.offsetWidth;
     document.documentElement.classList.remove('theme-switching');
@@ -957,9 +1052,17 @@ document.addEventListener('click', async (e) => {
     state.catalogCategory = btn.dataset.filterCat;
     return navigate('catalog');
   }
+  if (btn.dataset.catalogView) {
+    state.catalogViewMode = btn.dataset.catalogView === 'grid' ? 'grid' : 'carousel';
+    if (state.route === 'catalog') updateCatalogResultsUI();
+    else renderApp();
+    return;
+  }
   if (btn.dataset.catTab) {
     state.catalogCategory = btn.dataset.catTab;
-    return renderApp();
+    if (state.route === 'catalog') updateCatalogResultsUI();
+    else renderApp();
+    return;
   }
   if (btn.dataset.detailId) {
     if (btn.tagName === 'A' && isModifiedClick(e)) return;
@@ -987,9 +1090,21 @@ document.addEventListener('click', async (e) => {
     state.catalogQuery = btn.dataset.brandQ || '';
     return navigate('catalog');
   }
+  if (btn.dataset.homeView) {
+    const [sectionKey, nextMode] = String(btn.dataset.homeView).split(':');
+    if (sectionKey && (nextMode === 'carousel' || nextMode === 'grid')) {
+      if (!state.homeViewModes) state.homeViewModes = {};
+      state.homeViewModes[sectionKey] = nextMode;
+      if (state.route === 'home') updateHomeSectionUI(sectionKey);
+      else renderApp();
+    }
+    return;
+  }
   if (btn.dataset.pfCat) {
     state.portfolioCategory = btn.dataset.pfCat;
-    return renderApp();
+    if (state.route === 'home') updateHomeSectionUI('portfolio');
+    else renderApp();
+    return;
   }
   if (btn.dataset.blogCat) {
     state.blogCategory = btn.dataset.blogCat;
@@ -1002,7 +1117,8 @@ document.addEventListener('click', async (e) => {
       state.estimator.audience = seg.estimatorPreset.audience;
       state.estimator.venueType = seg.estimatorPreset.venueType;
       state.estimator.addons = [...seg.estimatorPreset.addons];
-      renderApp();
+      if (state.route === 'home') syncEstimatorControlsUI();
+      else renderApp();
       document.getElementById('estimator-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       showToast(`Set estimasi segmen "${seg.title}" dimuat ke kalkulator.`);
     }
@@ -1310,13 +1426,19 @@ initSessionPromise.finally(() => {
 fontsReadyPromise.finally(() => dismissInitialPreloader());
 
 syncCatalogFromLocalApi(() => {
-  if (['catalog', 'product-detail', 'home'].includes(state.route)) {
+  if (state.route === 'catalog') {
+    updateCatalogResultsUI();
+  } else if (state.route === 'home') {
+    updateHomeSectionUI('featured');
+  } else if (state.route === 'product-detail') {
     renderApp();
   }
 });
 
 syncPortfolioFromLocalApi(() => {
-  if (['home', 'portfolio'].includes(state.route)) {
+  if (state.route === 'home') {
+    updateHomeSectionUI('portfolio');
+  } else if (state.route === 'portfolio') {
     renderApp();
   }
 });
