@@ -14,7 +14,8 @@ import {
   daysBetweenInclusive,
   hasLocalPhpApi,
   navIconSvg,
-  copyTextToClipboard
+  copyTextToClipboard,
+  prefersReducedMotion
 } from './core/utils.js';
 import {
   state,
@@ -1434,6 +1435,59 @@ syncCatalogFromLocalApi(() => {
     renderApp();
   }
 });
+
+function initRightNavScrollMotion() {
+  const nav = document.getElementById('right-side-nav');
+  if (!nav) return;
+
+  nav.dataset.scrollDir = 'up';
+  nav.dataset.scrolling = 'false';
+  nav.style.setProperty('--scroll-drift', '0px');
+
+  let lastY = Math.max(0, window.scrollY || 0);
+  let rafId = 0;
+  let idleTimer = null;
+
+  const update = () => {
+    rafId = 0;
+    const y = Math.max(0, window.scrollY || 0);
+    const delta = y - lastY;
+    lastY = y;
+
+    if (y < 48) {
+      nav.dataset.scrollDir = 'up';
+    } else if (Math.abs(delta) >= 8) {
+      nav.dataset.scrollDir = delta > 0 ? 'down' : 'up';
+    }
+
+    if (prefersReducedMotion()) {
+      nav.dataset.scrolling = 'false';
+      nav.style.setProperty('--scroll-drift', '0px');
+      return;
+    }
+
+    const drift = Math.max(-8, Math.min(8, Math.round(delta * 0.25)));
+    nav.dataset.scrolling = 'true';
+    nav.style.setProperty('--scroll-drift', `${drift}px`);
+
+    if (idleTimer) window.clearTimeout(idleTimer);
+    idleTimer = window.setTimeout(() => {
+      nav.dataset.scrolling = 'false';
+      nav.style.setProperty('--scroll-drift', '0px');
+      idleTimer = null;
+    }, 180);
+  };
+
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!rafId) rafId = window.requestAnimationFrame(update);
+    },
+    { passive: true }
+  );
+}
+
+initRightNavScrollMotion();
 
 syncPortfolioFromLocalApi(() => {
   if (state.route === 'home') {

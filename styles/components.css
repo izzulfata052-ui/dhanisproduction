@@ -356,7 +356,7 @@ html[data-theme="dark"] .theme-icon-sun {
 
 @media (max-width: 480px) {
   .header-inner {
-    padding: 8px 10px;
+    padding: 8px max(10px, env(safe-area-inset-right, 0px)) 8px max(10px, env(safe-area-inset-left, 0px));
     gap: 6px;
   }
   .header-actions {
@@ -484,7 +484,7 @@ html[data-theme="dark"] .theme-icon-sun {
   min-width: 0;
   max-width: var(--container-max);
   margin: 0 auto;
-  padding: var(--space-6) var(--space-4) calc(var(--bottom-nav-height) + 32px + env(safe-area-inset-bottom, 0px)) var(--space-4);
+  padding: var(--space-6) max(14px, env(safe-area-inset-right, 0px)) calc(var(--bottom-nav-height) + 84px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
 }
 
 .main-content:focus,
@@ -496,29 +496,13 @@ html[data-theme="dark"] .theme-icon-sun {
 
 @media (min-width: 640px) {
   .main-content {
-    padding: var(--space-8) var(--space-6) calc(var(--bottom-nav-height) + 32px + env(safe-area-inset-bottom, 0px)) var(--space-6);
+    padding: var(--space-8) max(var(--space-6), env(safe-area-inset-right, 0px)) calc(var(--bottom-nav-height) + 84px + env(safe-area-inset-bottom, 0px)) max(var(--space-6), env(safe-area-inset-left, 0px));
   }
 }
 
 @media (min-width: 900px) {
   .main-content {
     padding: var(--space-12) var(--space-8) var(--space-16) var(--space-8);
-  }
-}
-
-html[data-portal="customer"] .main-content {
-  padding-right: 54px;
-}
-
-@media (min-width: 640px) {
-  html[data-portal="customer"] .main-content {
-    padding-right: 60px;
-  }
-}
-
-@media (min-width: 900px) {
-  html[data-portal="customer"] .main-content {
-    padding-right: 64px;
   }
 }
 
@@ -3380,6 +3364,8 @@ html[data-theme="dark"] .chat-msg-user {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
@@ -3429,57 +3415,57 @@ html[data-theme="dark"] .chat-msg-user {
 /* Anchored Right-Side Utility Navigation Bar (WhatsApp & Dhanis AI Agent) */
 .right-side-nav {
   position: fixed;
-  right: 0;
-  top: 54%;
-  transform: translateY(-50%);
-  z-index: var(--z-header);
+  right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: calc(var(--bottom-nav-height, 64px) + 14px + env(safe-area-inset-bottom, 0px));
+  top: auto;
+  transform: translate3d(0, var(--scroll-drift, 0px), 0);
+  z-index: calc(var(--z-header) + 2);
   display: flex;
-  flex-direction: column;
-  width: 44px;
+  flex-direction: row;
+  width: auto;
   background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
-  border-right: none;
-  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+  border-radius: 999px;
   box-shadow: var(--shadow-md);
   overflow: hidden;
+  transition: transform 280ms var(--ease-out), border-color 180ms var(--ease-out), background-color 180ms var(--ease-out);
+  will-change: transform;
+}
+
+.right-side-nav[data-scroll-dir="down"] {
+  transform: translate3d(3px, var(--scroll-drift, 0px), 0);
 }
 
 .right-nav-item {
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  width: 100%;
-  min-height: 44px;
-  padding: 9px 4px;
+  gap: 8px;
+  min-height: 46px;
+  min-width: 46px;
+  padding: 0 14px 0 12px;
   background: transparent;
   color: var(--color-text-primary);
   text-decoration: none;
   font-family: var(--font-sans);
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 700;
   line-height: 1.15;
   text-align: center;
-  transition: background-color var(--duration-out) var(--ease-ui), color var(--duration-out) var(--ease-ui), transform var(--duration-out) var(--ease-ui);
+  transition: background-color var(--duration-out) var(--ease-ui), color var(--duration-out) var(--ease-ui), padding 260ms var(--ease-out), gap 260ms var(--ease-out), transform var(--duration-out) var(--ease-ui);
 }
 
 .right-nav-item svg {
-  transition: transform var(--duration-out) var(--ease-ui);
-}
-
-@media (max-width: 768px) {
-  .right-side-nav {
-    display: none;
-  }
+  transition: transform 260ms var(--ease-out);
 }
 
 .right-nav-item[hidden] {
   display: none;
 }
 
-.right-nav-item:not([hidden]) + .right-nav-item:not([hidden]) {
-  border-top: 1px solid var(--color-border);
+.right-nav-ai {
+  display: none;
 }
 
 .right-nav-ai svg {
@@ -3494,7 +3480,7 @@ html[data-theme="dark"] .chat-msg-user {
 
 .right-nav-item:active {
   transition-duration: var(--duration-press);
-  transform: scale(0.96);
+  transform: scale(0.95);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -3523,21 +3509,68 @@ html[data-theme="dark"] .chat-msg-user {
 }
 
 .right-nav-label {
-  display: none;
+  display: inline-block;
+  max-width: 96px;
+  opacity: 1;
+  overflow: hidden;
   white-space: nowrap;
+  transition: max-width 260ms var(--ease-out), opacity 180ms var(--ease-out);
+}
+
+.right-side-nav[data-scroll-dir="down"] .right-nav-wa {
+  padding: 0;
+  gap: 0;
+  width: 46px;
+}
+
+.right-side-nav[data-scroll-dir="down"] .right-nav-label {
+  max-width: 0;
+  opacity: 0;
+}
+
+.right-side-nav[data-scroll-dir="down"] .right-nav-wa svg {
+  transform: scale(1.06);
 }
 
 @media (min-width: 960px) {
   .right-side-nav {
+    right: 0;
     top: 50%;
+    bottom: auto;
     width: 76px;
+    flex-direction: column;
+    border-right: none;
+    border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+    transform: translate3d(0, calc(-50% + var(--scroll-drift, 0px)), 0);
   }
-  .right-nav-item {
+  .right-side-nav[data-scroll-dir="down"] {
+    transform: translate3d(0, calc(-50% + var(--scroll-drift, 0px)), 0);
+  }
+  .right-side-nav[data-scroll-dir="down"][data-scrolling="true"] {
+    transform: translate3d(3px, calc(-50% + var(--scroll-drift, 0px)), 0);
+  }
+  .right-nav-ai {
+    display: flex;
+  }
+  .right-nav-item,
+  .right-side-nav[data-scroll-dir="down"] .right-nav-wa {
+    flex-direction: column;
+    width: 100%;
     min-height: 62px;
     padding: 12px 6px;
+    gap: 5px;
   }
-  .right-nav-label {
+  .right-nav-item:not([hidden]) + .right-nav-item:not([hidden]) {
+    border-top: 1px solid var(--color-border);
+  }
+  .right-nav-label,
+  .right-side-nav[data-scroll-dir="down"] .right-nav-label {
     display: block;
+    max-width: none;
+    opacity: 1;
+  }
+  .right-side-nav[data-scroll-dir="down"] .right-nav-wa svg {
+    transform: none;
   }
   html[data-portal="customer"] .main-content {
     padding-right: 92px;
@@ -3854,7 +3887,7 @@ html[data-theme="dark"] .nav-drawer-group-label {
   border-top: 1px solid var(--color-anchor-border);
   background: var(--color-anchor-dark);
   color: #FFFFFF;
-  padding: var(--space-12) var(--space-4) calc(var(--bottom-nav-height, 64px) + 24px + env(safe-area-inset-bottom, 0px));
+  padding: var(--space-12) max(var(--space-4), env(safe-area-inset-right, 0px)) calc(var(--bottom-nav-height, 64px) + 24px + env(safe-area-inset-bottom, 0px)) max(var(--space-4), env(safe-area-inset-left, 0px));
   font-size: var(--text-sm);
 }
 
@@ -4878,6 +4911,21 @@ html[data-theme="dark"] .brand-loader-text {
   .brand-chip-card:hover,
   .tab-btn:hover,
   .tab-btn:active,
+  .right-side-nav,
+  .right-side-nav[data-scroll-dir="down"],
+  .right-side-nav[data-scroll-dir="down"][data-scrolling="true"] {
+    --scroll-drift: 0px;
+    transition: none !important;
+  }
+  .right-side-nav[data-scroll-dir="down"] .right-nav-wa {
+    padding: 0 14px 0 12px;
+    gap: 8px;
+    width: auto;
+  }
+  .right-side-nav[data-scroll-dir="down"] .right-nav-label {
+    max-width: 96px;
+    opacity: 1;
+  }
   .right-nav-item:active,
   .right-nav-item:hover svg,
   .footer-link-item:hover,
