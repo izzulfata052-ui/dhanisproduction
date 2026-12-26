@@ -23,8 +23,8 @@ import {
 } from '../core/utils.js';
 import { state } from '../core/state.js';
 import { pulseSwap } from '../core/ui.js';
-import { renderFlagshipProductCard, renderProductCard } from './catalog.js?v=20261226j';
-import { createSmearCarousel } from '../components/smear-carousel.js?v=20261226j';
+import { renderFlagshipProductCard, renderProductCard } from './catalog.js?v=20261226m';
+import { createSmearCarousel } from '../components/smear-carousel.js?v=20261226m';
 
 const activeHomeCarousels = new Map();
 let activeHomeCallbacks = {};
@@ -655,7 +655,7 @@ export function renderCustomerHome() {
 
     <form id="hero-quick-ai-form" class="quick-consult-band">
       <div class="stage-dock-header">
-        <h2 style="font-size:1.08rem;margin:0;">Butuh Saran Paket Alat Untuk Acara Anda?</h2>
+        <h2 style="font-size:clamp(1.18rem, 4.4vw, 1.32rem);margin:0;">Butuh Saran Paket Alat Untuk Acara Anda?</h2>
         <span style="font-size:0.84rem;color:var(--color-text-secondary);">Melayani DIY &amp; Jawa Tengah Sekitar</span>
       </div>
       <div class="stage-dock-chips" role="group" aria-label="Pilihan perlengkapan cepat">

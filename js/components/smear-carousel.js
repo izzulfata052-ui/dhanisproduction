@@ -1020,7 +1020,7 @@ export class SmearCarousel {
   _resizeStage() {
     const rect = this.stageEl.getBoundingClientRect();
     const cssW = Math.max(1, Math.round(rect.width || this.container.clientWidth || 320));
-    const cssH = Math.max(240, Math.round(rect.height || 400));
+    const cssH = Math.max(200, Math.round(rect.height || 360));
     const isMobileViewport = cssW < 768 || (window.innerWidth || cssW) < 768;
     const dpr = Math.min(window.devicePixelRatio || 1, isMobileViewport ? 1.5 : 2);
 
@@ -1029,13 +1029,13 @@ export class SmearCarousel {
     this.dpr = dpr;
 
     if (cssW < 640) {
-      this.cardW = Math.round(Math.min(cssW * 0.74, 340));
+      this.cardW = Math.round(Math.min(cssW * 0.84, 356));
     } else if (cssW < 1024) {
       this.cardW = Math.round(Math.min(cssW * 0.52, 480));
     } else {
       this.cardW = Math.round(Math.min(cssW * 0.44, 560));
     }
-    const maxCardH = Math.max(180, cssH - 44);
+    const maxCardH = Math.max(168, cssH - (cssW < 640 ? 28 : 44));
     this.cardH = Math.round(Math.min(this.cardW / 1.5, maxCardH));
     this.cardW = Math.round(Math.min(this.cardW, this.cardH * 1.68));
 

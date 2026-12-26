@@ -3,7 +3,7 @@ import { calculateAvailability } from '../ai-agent.js';
 import { esc, rp, todayISO, hasLocalPhpApi, renderResponsiveImg, isPublishedEquipment } from '../core/utils.js';
 import { state } from '../core/state.js';
 import { showToast, pulseSwap, renderBrandLoader } from '../core/ui.js';
-import { createSmearCarousel } from '../components/smear-carousel.js?v=20261226j';
+import { createSmearCarousel } from '../components/smear-carousel.js?v=20261226m';
 
 let activeCarousel = null;
 let activeCatalogCallbacks = null;
