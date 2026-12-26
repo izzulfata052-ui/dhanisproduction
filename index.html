@@ -37,7 +37,7 @@
   <link rel="preload" as="font" href="./assets/fonts/familjen-grotesk-700.woff2" type="font/woff2" crossorigin>
   <link rel="preload" as="font" href="./assets/fonts/source-sans-3-400.woff2" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./styles/tokens.css?v=20261226j">
-  <link rel="stylesheet" href="./styles/components.css?v=20261226j">
+  <link rel="stylesheet" href="./styles/components.css?v=20261226l">
   <script src="./js/theme-init.js?v=20261226j"></script>
   <script type="application/ld+json">
     {
@@ -146,21 +146,24 @@
       </a>
 
       <div class="header-actions">
-        <button type="button" id="theme-toggle-btn" class="btn-header-icon" aria-label="Aktifkan Mode Gelap" title="Aktifkan Mode Gelap" aria-pressed="false">
-          <svg class="theme-icon theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-          </svg>
-          <svg class="theme-icon theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="4"/>
-            <path d="M12 2v2"/>
-            <path d="M12 20v2"/>
-            <path d="m4.93 4.93 1.41 1.41"/>
-            <path d="m17.66 17.66 1.41 1.41"/>
-            <path d="M2 12h2"/>
-            <path d="M20 12h2"/>
-            <path d="m6.34 17.66-1.41 1.41"/>
-            <path d="m19.07 4.93-1.41 1.41"/>
-          </svg>
+        <button type="button" id="theme-toggle-btn" class="btn-header-icon theme-toggle-btn" aria-label="Aktifkan Mode Gelap" title="Aktifkan Mode Gelap" aria-pressed="false">
+          <span class="theme-toggle-ring" aria-hidden="true"></span>
+          <span class="theme-toggle-stage" aria-hidden="true">
+            <svg class="theme-icon theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+            <svg class="theme-icon theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle class="sun-core" cx="12" cy="12" r="4"/>
+              <path class="sun-ray" d="M12 2v2"/>
+              <path class="sun-ray" d="m19.07 4.93-1.41 1.41"/>
+              <path class="sun-ray" d="M20 12h2"/>
+              <path class="sun-ray" d="m17.66 17.66 1.41 1.41"/>
+              <path class="sun-ray" d="M12 20v2"/>
+              <path class="sun-ray" d="m6.34 17.66-1.41 1.41"/>
+              <path class="sun-ray" d="M2 12h2"/>
+              <path class="sun-ray" d="m4.93 4.93 1.41 1.41"/>
+            </svg>
+          </span>
         </button>
         <a href="#login" id="auth-btn" class="btn-header-icon" aria-label="Halaman masuk akun">
           <span id="auth-btn-label">Masuk</span>
@@ -322,6 +325,6 @@
 
   <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="./js/app.js?v=20261226k"></script>
+  <script type="module" src="./js/app.js?v=20261226l"></script>
 </body>
 </html>

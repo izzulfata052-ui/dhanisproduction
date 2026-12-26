@@ -1045,6 +1045,7 @@ document.addEventListener('click', async (e) => {
     persistPreferences();
     void document.documentElement.offsetWidth;
     document.documentElement.classList.remove('theme-switching');
+    triggerThemeToggleAnimation(btn, state.theme);
     return;
   }
   if (btn.dataset.nav) {
@@ -1672,6 +1673,22 @@ document.getElementById('modal-backdrop')?.addEventListener('click', (e) => {
 document.getElementById('drawer-backdrop')?.addEventListener('click', (e) => {
   if (!e.target.closest('#mobile-drawer')) closeDrawer();
 });
+
+function triggerThemeToggleAnimation(btn, nextTheme) {
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!btn || reduced) return;
+  if (btn._themeAnimTimer) {
+    window.clearTimeout(btn._themeAnimTimer);
+    btn._themeAnimTimer = null;
+  }
+  btn.classList.remove('is-to-dark', 'is-to-light');
+  void btn.offsetWidth;
+  btn.classList.add(nextTheme === 'dark' ? 'is-to-dark' : 'is-to-light');
+  btn._themeAnimTimer = window.setTimeout(() => {
+    btn.classList.remove('is-to-dark', 'is-to-light');
+    btn._themeAnimTimer = null;
+  }, 560);
+}
 
 function syncThemeToggleUI() {
   const btn = document.getElementById('theme-toggle-btn');

@@ -1019,6 +1019,7 @@ document.addEventListener('click', async (e) => {
     persistPreferences();
     void document.documentElement.offsetWidth;
     document.documentElement.classList.remove('theme-switching');
+    triggerThemeToggleAnimation(btn, state.theme);
     return;
   }
   if (btn.dataset.estAddon) {
@@ -1380,6 +1381,21 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   });
+}
+
+function triggerThemeToggleAnimation(btn, nextTheme) {
+  if (!btn || prefersReducedMotion()) return;
+  if (btn._themeAnimTimer) {
+    window.clearTimeout(btn._themeAnimTimer);
+    btn._themeAnimTimer = null;
+  }
+  btn.classList.remove('is-to-dark', 'is-to-light');
+  void btn.offsetWidth;
+  btn.classList.add(nextTheme === 'dark' ? 'is-to-dark' : 'is-to-light');
+  btn._themeAnimTimer = window.setTimeout(() => {
+    btn.classList.remove('is-to-dark', 'is-to-light');
+    btn._themeAnimTimer = null;
+  }, 560);
 }
 
 function syncThemeToggleUI() {
