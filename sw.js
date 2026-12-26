@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dhanis-pro-shell-v70';
+const CACHE_NAME = 'dhanis-pro-shell-v71';
 const ASSETS = [
   './',
   './index.html',
