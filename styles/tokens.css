@@ -1,4 +1,4 @@
-/* Dhanis Pro Design Tokens: Warm Studio Paper & Stage Crimson (100% Self-Hosted Fonts, WCAG AA/AAA). */
+/* Dhanis Pro Design Tokens: Monochrome Studio Black & White (100% Self-Hosted Fonts, WCAG AA/AAA). */
 
 @font-face {
   font-family: 'Familjen Grotesk';
@@ -42,35 +42,35 @@
 
 :root {
   color-scheme: light;
-  --color-primary: #171614;
-  --color-primary-hover: #2C2A27;
+  --color-primary: #0A0A0A;
+  --color-primary-hover: #262626;
   --color-primary-text: #FFFFFF;
-  --color-secondary: #2B2926;
+  --color-secondary: #1F1F1F;
 
-  --color-accent: #A31F24;
-  --color-accent-hover: #86161B;
-  --color-accent-subtle: #FBF0F0;
+  --color-accent: #0A0A0A;
+  --color-accent-hover: #262626;
+  --color-accent-subtle: #EDEDED;
   --color-accent-text: #FFFFFF;
-  --color-accent-ink: #A31F24;
-  --color-accent-ink-hover: #86161B;
+  --color-accent-ink: #000000;
+  --color-accent-ink-hover: #404040;
 
-  --color-bg: #F6F5F1;
+  --color-bg: #F8F8F8;
   --color-surface: #FFFFFF;
-  --color-surface-subtle: #ECEAE4;
-  --color-anchor-dark: #161514;
-  --color-anchor-surface: #1F1D1B;
-  --color-anchor-border: #35322E;
+  --color-surface-subtle: #F0F0F0;
+  --color-anchor-dark: #0A0A0A;
+  --color-anchor-surface: #141414;
+  --color-anchor-border: #2B2B2B;
   --color-anchor-link: #FFFFFF;
-  --color-anchor-link-hover: #D6D3CD;
-  --color-anchor-ink: #F4F3EF;
-  --color-anchor-muted: #C7C3BC;
+  --color-anchor-link-hover: #D4D4D4;
+  --color-anchor-ink: #FFFFFF;
+  --color-anchor-muted: #B8B8B8;
 
-  --color-border: #D9D6CE;
-  --color-border-strong: #66635D;
-  --color-text-primary: #171614;
-  --color-text-secondary: #524F4A;
-  --color-text-on-dark: #F4F3EF;
-  --color-text-on-dark-muted: #C7C3BC;
+  --color-border: #DFDFDF;
+  --color-border-strong: #595959;
+  --color-text-primary: #000000;
+  --color-text-secondary: #4A4A4A;
+  --color-text-on-dark: #FFFFFF;
+  --color-text-on-dark-muted: #B8B8B8;
 
   --color-success: #146C36;
   --color-success-bg: #ECFDF3;
@@ -80,8 +80,8 @@
   --color-error-bg: #FEF3F2;
   --color-info: #1D3557;
   --color-info-bg: #EDF2F8;
-  --color-disabled: #4E5157;
-  --color-disabled-bg: #E2E3DF;
+  --color-disabled: #525252;
+  --color-disabled-bg: #E5E5E5;
 
   --font-display: 'Familjen Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-sans: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -139,40 +139,40 @@
   --header-height: 68px;
   --bottom-nav-height: 64px;
   --sidebar-width: 264px;
-  --container-max: 1280px;
+  --container-max: 100%;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --color-primary: #F4F3EF;
-  --color-primary-hover: #FFFFFF;
-  --color-primary-text: #121110;
-  --color-secondary: #24221F;
+  --color-primary: #FFFFFF;
+  --color-primary-hover: #E5E5E5;
+  --color-primary-text: #0A0A0A;
+  --color-secondary: #1F1F1F;
 
-  --color-accent: #B82329;
-  --color-accent-hover: #D03037;
-  --color-accent-subtle: #381719;
-  --color-accent-text: #FFFFFF;
+  --color-accent: #FFFFFF;
+  --color-accent-hover: #E5E5E5;
+  --color-accent-subtle: #242424;
+  --color-accent-text: #0A0A0A;
   --color-accent-ink: #FFFFFF;
-  --color-accent-ink-hover: #D6D3CD;
+  --color-accent-ink-hover: #D4D4D4;
 
-  --color-bg: #121110;
-  --color-surface: #181715;
-  --color-surface-subtle: #22201D;
-  --color-anchor-dark: #161514;
-  --color-anchor-surface: #1F1D1B;
-  --color-anchor-border: #35322E;
+  --color-bg: #0A0A0A;
+  --color-surface: #141414;
+  --color-surface-subtle: #1F1F1F;
+  --color-anchor-dark: #0A0A0A;
+  --color-anchor-surface: #141414;
+  --color-anchor-border: #2B2B2B;
   --color-anchor-link: #FFFFFF;
-  --color-anchor-link-hover: #D6D3CD;
-  --color-anchor-ink: #F4F3EF;
-  --color-anchor-muted: #C7C3BC;
+  --color-anchor-link-hover: #D4D4D4;
+  --color-anchor-ink: #FFFFFF;
+  --color-anchor-muted: #B5B5B5;
 
-  --color-border: #32302C;
-  --color-border-strong: #8F8A82;
-  --color-text-primary: #F4F3EF;
-  --color-text-secondary: #B9B5AE;
-  --color-text-on-dark: #F4F3EF;
-  --color-text-on-dark-muted: #C7C3BC;
+  --color-border: #2B2B2B;
+  --color-border-strong: #858585;
+  --color-text-primary: #FFFFFF;
+  --color-text-secondary: #B5B5B5;
+  --color-text-on-dark: #FFFFFF;
+  --color-text-on-dark-muted: #B5B5B5;
 
   --color-success: #4ADE80;
   --color-success-bg: #11281B;
@@ -182,6 +182,6 @@
   --color-error-bg: #2E1517;
   --color-info: #93C5FD;
   --color-info-bg: #1A2742;
-  --color-disabled: #B9B5AE;
-  --color-disabled-bg: #2C303A;
+  --color-disabled: #A3A3A3;
+  --color-disabled-bg: #262626;
 }

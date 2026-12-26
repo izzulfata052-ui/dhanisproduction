@@ -347,8 +347,8 @@ export class SmearCarousel {
     this.uniforms = {};
     this.placeholderTex = null;
     this.textures = new Map();
-    this.borderColor = [0.2, 0.19, 0.17];
-    this.placeholderColor = [0.094, 0.09, 0.082];
+    this.borderColor = [0.17, 0.17, 0.17];
+    this.placeholderColor = [0.08, 0.08, 0.08];
 
     this.resizeObserver = null;
     this.intersectionObserver = null;
@@ -1173,8 +1173,8 @@ export class SmearCarousel {
 
   syncTheme() {
     const cs = getComputedStyle(document.documentElement);
-    this.borderColor = parseCssColorToRgb(cs.getPropertyValue('--color-border'), [0.2, 0.19, 0.17]);
-    this.placeholderColor = parseCssColorToRgb(cs.getPropertyValue('--color-surface'), [0.094, 0.09, 0.082]);
+    this.borderColor = parseCssColorToRgb(cs.getPropertyValue('--color-border'), [0.17, 0.17, 0.17]);
+    this.placeholderColor = parseCssColorToRgb(cs.getPropertyValue('--color-surface'), [0.08, 0.08, 0.08]);
     if (this.gl && !this.useFallback && !this.contextLost) {
       this._drawFrame();
     }

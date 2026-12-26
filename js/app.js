@@ -1454,6 +1454,17 @@ function initRightNavScrollMotion() {
     const delta = y - lastY;
     lastY = y;
 
+    if (y === 0 && Math.abs(delta) > 300) {
+      nav.dataset.scrollDir = 'up';
+      nav.dataset.scrolling = 'false';
+      nav.style.setProperty('--scroll-drift', '0px');
+      if (idleTimer) {
+        window.clearTimeout(idleTimer);
+        idleTimer = null;
+      }
+      return;
+    }
+
     if (y < 48) {
       nav.dataset.scrollDir = 'up';
     } else if (Math.abs(delta) >= 8) {
@@ -1466,7 +1477,8 @@ function initRightNavScrollMotion() {
       return;
     }
 
-    const drift = Math.max(-8, Math.min(8, Math.round(delta * 0.25)));
+    const maxDrift = window.innerWidth >= 960 ? 18 : 8;
+    const drift = Math.max(-maxDrift, Math.min(maxDrift, Math.round(-delta * 0.24)));
     nav.dataset.scrolling = 'true';
     nav.style.setProperty('--scroll-drift', `${drift}px`);
 
@@ -1475,7 +1487,7 @@ function initRightNavScrollMotion() {
       nav.dataset.scrolling = 'false';
       nav.style.setProperty('--scroll-drift', '0px');
       idleTimer = null;
-    }, 180);
+    }, 220);
   };
 
   window.addEventListener(

@@ -186,23 +186,22 @@ async function main() {
   );
 
   const requiredPairs = [
-    ['Light primary on bg', '#171614', '#F6F5F1'],
-    ['Light muted on white', '#524F4A', '#FFFFFF'],
-    ['Light muted on stone', '#524F4A', '#ECEAE4'],
-    ['Light ink primary btn', '#FFFFFF', '#171614'],
-    ['Light crimson solid btn', '#FFFFFF', '#A31F24'],
-    ['Light crimson on white', '#A31F24', '#FFFFFF'],
-    ['Light crimson on stone', '#A31F24', '#ECEAE4'],
-    ['Light crimson on tint', '#86161B', '#FBF0F0'],
-    ['Dark primary on bg', '#FFFFFF', '#121110'],
-    ['Dark light primary btn', '#121110', '#F4F3EF'],
-    ['Dark solid crimson tab', '#FFFFFF', '#B82329'],
-    ['Dark crimson hover btn', '#FFFFFF', '#D03037'],
-    ['Dark white ink/link on surface', '#FFFFFF', '#181715'],
-    ['Dark white on tint', '#FFFFFF', '#381719'],
-    ['Footer white text & links on warm carbon', '#FFFFFF', '#161514'],
+    ['Light primary on bg', '#000000', '#F8F8F8'],
+    ['Light primary on white', '#000000', '#FFFFFF'],
+    ['Light muted on white', '#4A4A4A', '#FFFFFF'],
+    ['Light muted on subtle', '#4A4A4A', '#F0F0F0'],
+    ['Light primary/accent btn', '#FFFFFF', '#0A0A0A'],
+    ['Light accent hover btn', '#FFFFFF', '#262626'],
+    ['Light ink on tint', '#000000', '#EDEDED'],
+    ['Dark primary on bg', '#FFFFFF', '#0A0A0A'],
+    ['Dark primary on surface', '#FFFFFF', '#141414'],
+    ['Dark muted on surface', '#B5B5B5', '#141414'],
+    ['Dark primary/accent btn', '#0A0A0A', '#FFFFFF'],
+    ['Dark accent hover btn', '#0A0A0A', '#E5E5E5'],
+    ['Dark white ink on tint', '#FFFFFF', '#242424'],
+    ['Footer white text & links on pitch black', '#FFFFFF', '#0A0A0A'],
     ['Light WA icon on white', '#146C36', '#FFFFFF'],
-    ['Dark WA icon on surface', '#4ADE80', '#181715']
+    ['Dark WA icon on surface', '#4ADE80', '#141414']
   ];
   for (const [label, fg, bg] of requiredPairs) {
     const ratio = contrastRatio(fg, bg);

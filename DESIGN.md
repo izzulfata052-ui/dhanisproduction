@@ -1,30 +1,27 @@
 ---
 name: Dhanis Pro
-description: Sistem desain "Warm Studio Paper & Stage Crimson" (100% self-hosted fonts, WCAG AA/AAA terkalibrasi suhu warna) untuk platform penyewaan perlengkapan event Dhanis Production Yogyakarta.
+description: Sistem desain "Monochrome Studio Black & White" (100% self-hosted fonts, WCAG AA/AAA) untuk platform penyewaan perlengkapan event Dhanis Production Yogyakarta.
 colors:
-  studio-ground: "#F6F5F1"
+  studio-ground: "#F8F8F8"
   studio-white: "#FFFFFF"
-  warm-stone: "#ECEAE4"
-  anchor-carbon: "#161514"
-  night-carbon: "#121110"
-  console-carbon: "#181715"
-  elevated-carbon: "#22201D"
-  obsidian-ink: "#171614"
-  stage-crimson: "#A31F24"
-  stage-crimson-deep: "#86161B"
-  crimson-tint-light: "#FBF0F0"
-  stage-crimson-dark-fill: "#B82329"
-  stage-crimson-dark-hover: "#D03037"
-  dark-ink-highlight: "#FFFFFF"
-  dark-ink-hover: "#D6D3CD"
-  crimson-tint-dark: "#381719"
-  muted-stone: "#524F4A"
-  ivory-ink: "#F4F3EF"
-  warm-pewter: "#B9B5AE"
-  hairline-light: "#D9D6CE"
-  border-strong-light: "#66635D"
-  hairline-dark: "#32302C"
-  border-strong-dark: "#8F8A82"
+  studio-subtle: "#F0F0F0"
+  anchor-black: "#0A0A0A"
+  night-black: "#0A0A0A"
+  console-black: "#141414"
+  elevated-black: "#1F1F1F"
+  ink-black: "#000000"
+  accent-light: "#0A0A0A"
+  accent-light-hover: "#262626"
+  tint-light: "#EDEDED"
+  accent-dark: "#FFFFFF"
+  accent-dark-hover: "#E5E5E5"
+  tint-dark: "#242424"
+  muted-light: "#4A4A4A"
+  muted-dark: "#B5B5B5"
+  hairline-light: "#DFDFDF"
+  border-strong-light: "#595959"
+  hairline-dark: "#2B2B2B"
+  border-strong-dark: "#858585"
   status-success-light: "#146C36"
   status-success-bg-light: "#ECFDF3"
   status-warning-light: "#8A4505"
@@ -90,27 +87,27 @@ spacing:
   space-16: "64px"
 components:
   button-primary:
-    backgroundColor: "{colors.obsidian-ink}"
+    backgroundColor: "{colors.accent-light}"
     textColor: "#FFFFFF"
     rounded: "{rounded.md}"
     padding: "10px 18px"
   button-secondary:
     backgroundColor: "{colors.studio-white}"
-    textColor: "{colors.obsidian-ink}"
+    textColor: "{colors.ink-black}"
     rounded: "{rounded.md}"
     padding: "10px 18px"
   card-surface:
     backgroundColor: "{colors.studio-white}"
-    textColor: "{colors.obsidian-ink}"
+    textColor: "{colors.ink-black}"
     rounded: "{rounded.lg}"
     padding: "20px"
   input-field:
     backgroundColor: "{colors.studio-white}"
-    textColor: "{colors.obsidian-ink}"
+    textColor: "{colors.ink-black}"
     rounded: "{rounded.md}"
     padding: "10px 12px"
   chip-selected:
-    backgroundColor: "{colors.stage-crimson}"
+    backgroundColor: "{colors.accent-light}"
     textColor: "#FFFFFF"
     rounded: "{rounded.md}"
     padding: "8px 14px"
@@ -120,12 +117,12 @@ components:
 
 ## Overview
 
-**Creative North Star: "Warm Studio Paper & Stage Crimson"**
+**Creative North Star: "Monochrome Studio Black & White"**
 
-Dhanis Pro rejects every recognizable AI-slop stereotype (dark neon-cyan cards, Bootstrap/Tailwind blue saturation across every button, eyebrow pill badges above headings, boxed filter toolbars, dashed wireframe empty states, monospace sentences, washed-out dark pastel pills, and broken external font calls). It runs on 100% self-hosted `.woff2` typography (`Familjen Grotesk` + `Source Sans 3`), temperature-unified warm limestone surfaces (`#F6F5F1`, `#FFFFFF`, `#ECEAE4` in light; `#121110`, `#181715`, `#22201D` in dark), Charcoal Obsidian primary CTAs (`#171614`), solid **Stage Crimson** active fills (`#A31F24` light / `#B82329` dark with crisp `#FFFFFF` ink), and high-contrast pure white (`#FFFFFF`) text/links across dark surfaces and footer (`#161514`).
+Dhanis Pro uses 100% self-hosted `.woff2` typography (`Familjen Grotesk` + `Source Sans 3`) on a crisp monochrome Black & White palette: light mode pairs pure black ink (`#000000`), near-black controls (`#0A0A0A`), and neutral muted text (`#4A4A4A`) over white/light surfaces (`#FFFFFF`, `#F8F8F8`, `#F0F0F0`); dark mode inverts cleanly to pure white ink/controls (`#FFFFFF` with `#0A0A0A` text on active fills) and neutral muted text (`#B5B5B5`) over deep charcoal-black surfaces (`#0A0A0A`, `#141414`, `#1F1F1F`). Semantic status badges (`success`, `warning`, `error`, `info`), Google rating stars, and the WhatsApp icon retain their functional hues for instant recognition.
 
 ## Verified Contrast & Self-Hosted Typography
 
 - **Display:** `Familjen Grotesk` (`600`, `700` self-hosted `.woff2`)
 - **UI & Tabular Pricing:** `Source Sans 3` (`400`, `600`, `700` self-hosted `.woff2`, `font-variant-numeric: tabular-nums`)
-- **Strict Restraint:** Primary buttons stay crisp matte Charcoal Ink (`18.08:1` light, `16.99:1` dark); Stage Crimson (`7.56:1` white-on-crimson light, `6.34:1` white-on-crimson dark fill) marks active controls while crisp `#FFFFFF` (`18.38:1` dark surface, `18.37:1` footer `#161514`) handles dark-mode inline highlights and footer links cleanly. Zero broken `--color-obsidian` variables, zero wireframe dashed borders on empty states, and zero external Google Fonts blocking.
+- **Strict Restraint:** Primary buttons and active controls use monochrome `#0A0A0A` fill with `#FFFFFF` text in light mode and inverted `#FFFFFF` fill with `#0A0A0A` text in dark mode. Zero broken `--color-obsidian` variables, zero wireframe dashed borders on empty states, and zero external Google Fonts blocking.
