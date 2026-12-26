@@ -943,15 +943,6 @@ textarea.form-control {
   }
 }
 
-@keyframes hero-progress-fill {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
 .route-fade-in .hero-split-copy > * {
   animation: hero-copy-enter 480ms var(--ease-enter) both;
 }
@@ -1066,32 +1057,6 @@ textarea.form-control {
   gap: 8px 12px;
   font-size: var(--text-xs);
   color: var(--color-text-secondary);
-}
-
-.hero-progress-track {
-  width: 64px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--color-border);
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.hero-progress-bar {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: var(--color-accent-ink);
-  transform-origin: left center;
-  transform: scaleX(0);
-}
-
-.hero-progress-bar.is-running {
-  animation: hero-progress-fill 5200ms linear forwards;
-}
-
-.hero-progress-bar.is-paused {
-  animation-play-state: paused;
 }
 
 /* Full-width Acoustic Felt Quick Consultation Band (replaces boxy rounded dock) */
@@ -4994,10 +4959,6 @@ html[data-theme="dark"] .brand-loader-text {
   .category-index-row:hover .category-index-name {
     transform: none !important;
   }
-  .hero-progress-track,
-  .smear-progress-track {
-    display: none;
-  }
   .brand-ribbon-track {
     animation: none !important;
     transform: none !important;
@@ -5924,36 +5885,12 @@ html[data-theme="dark"] .chat-msg-user .chat-msg-meta {
 }
 
 .smear-meta-panel {
-  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: var(--space-5) var(--space-6);
   border-top: 1px solid var(--color-border);
   background: var(--color-surface);
-}
-
-.smear-progress-track {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: var(--color-border);
-  overflow: hidden;
-}
-
-.smear-progress-track[hidden] {
-  display: none;
-}
-
-.smear-progress-bar {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: var(--color-text-primary);
-  transform-origin: left center;
-  transform: scaleX(0);
 }
 
 .smear-meta-panel[hidden] {
@@ -5988,41 +5925,6 @@ html[data-theme="dark"] .chat-msg-user .chat-msg-meta {
   letter-spacing: 0.04em;
   color: var(--color-text-secondary);
   text-transform: uppercase;
-}
-
-.smear-meta-right {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
-}
-
-.smear-autoplay-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-text-primary);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
-}
-
-.smear-autoplay-btn:hover {
-  background: var(--color-surface-subtle);
-  border-color: var(--color-accent);
-}
-
-.smear-autoplay-btn[hidden] {
-  display: none;
 }
 
 .smear-counter {

@@ -23,8 +23,8 @@ import {
 } from '../core/utils.js';
 import { state } from '../core/state.js';
 import { pulseSwap } from '../core/ui.js';
-import { renderFlagshipProductCard, renderProductCard } from './catalog.js?v=20261226h';
-import { createSmearCarousel } from '../components/smear-carousel.js?v=20261226h';
+import { renderFlagshipProductCard, renderProductCard } from './catalog.js?v=20261226i';
+import { createSmearCarousel } from '../components/smear-carousel.js?v=20261226i';
 
 const activeHomeCarousels = new Map();
 let activeHomeCallbacks = {};
@@ -648,7 +648,6 @@ export function renderCustomerHome() {
           <span id="hero-slide-caption">${esc(primaryHeroSlide.label)}</span>
           <div class="hero-media-controls">
             <span id="hero-slide-counter" class="hero-slide-counter">1 / ${HERO_SLIDES.length}</span>
-            <span class="hero-progress-track" aria-hidden="true"><span id="hero-progress-bar" class="hero-progress-bar is-running"></span></span>
           </div>
         </div>
       </div>
@@ -1065,7 +1064,6 @@ export function initHomeMotion() {
   const slides = Array.from(document.querySelectorAll('#hero-media-stage .hero-bg-slide'));
   const captionEl = document.getElementById('hero-slide-caption');
   const counterEl = document.getElementById('hero-slide-counter');
-  const progressBar = document.getElementById('hero-progress-bar');
 
   if (!stage || slides.length < 2) return;
 
@@ -1073,17 +1071,6 @@ export function initHomeMotion() {
     typeof window !== 'undefined' &&
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  const restartProgress = () => {
-    if (!progressBar) return;
-    progressBar.classList.remove('is-running', 'is-paused');
-    if (reduced) return;
-    void progressBar.offsetWidth;
-    progressBar.classList.add('is-running');
-    if (heroPaused || document.hidden) {
-      progressBar.classList.add('is-paused');
-    }
-  };
 
   const goToHeroSlide = (nextIdx) => {
     heroSlideIdx = ((nextIdx % slides.length) + slides.length) % slides.length;
@@ -1098,7 +1085,6 @@ export function initHomeMotion() {
     if (counterEl) {
       counterEl.textContent = `${heroSlideIdx + 1} / ${slides.length}`;
     }
-    restartProgress();
   };
 
   const startAutoCycle = () => {
@@ -1107,7 +1093,6 @@ export function initHomeMotion() {
       heroSliderTimer = null;
     }
     if (reduced) {
-      progressBar?.classList.remove('is-running');
       return;
     }
     heroSliderTimer = window.setInterval(() => {
@@ -1133,32 +1118,21 @@ export function initHomeMotion() {
   if (frame && !reduced) {
     frame.addEventListener('mouseenter', () => {
       heroPaused = true;
-      progressBar?.classList.add('is-paused');
     });
     frame.addEventListener('mouseleave', () => {
       heroPaused = false;
-      if (!document.hidden) {
-        progressBar?.classList.remove('is-paused');
-      }
     });
   }
 
   heroVisibilityHandler = () => {
     const ribbonTrack = document.getElementById('brand-ribbon-track');
     if (document.hidden) {
-      progressBar?.classList.add('is-paused');
       ribbonTrack?.classList.add('is-paused');
-    } else {
-      if (!heroPaused && !reduced) {
-        progressBar?.classList.remove('is-paused');
-      }
-      if (!reduced) {
-        ribbonTrack?.classList.remove('is-paused');
-      }
+    } else if (!reduced) {
+      ribbonTrack?.classList.remove('is-paused');
     }
   };
   document.addEventListener('visibilitychange', heroVisibilityHandler);
 
-  restartProgress();
   startAutoCycle();
 }
