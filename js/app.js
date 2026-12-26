@@ -98,21 +98,21 @@ const ROUTE_ALIASES = {
 };
 
 const ROUTE_TITLES = {
-  home: 'Dhanis Pro: Sewa Sound System, Lighting & Perlengkapan Event Jogja',
-  catalog: 'Katalog Peralatan Event | Dhanis Pro',
-  blog: 'Blog & Panduan Teknis Event | Dhanis Pro',
-  'blog-detail': 'Detail Artikel Panduan | Dhanis Pro',
-  portfolio: 'Portofolio & Dokumentasi Event | Dhanis Pro',
-  about: 'Tentang Kami | Dhanis Production Yogyakarta',
-  terms: 'Syarat & Ketentuan Sewa | Dhanis Production',
-  privacy: 'Kebijakan Privasi & Keamanan Data | Dhanis Production',
-  'ai-customer': 'Dhanis AI Agent: Konsultasi Kebutuhan Event | Dhanis Pro',
-  'rental-request': 'Form Permintaan Penyewaan | Dhanis Pro',
-  'my-orders': 'Lacak & Pesanan Saya | Dhanis Pro',
-  profile: 'Profil Akun | Dhanis Pro',
-  login: 'Masuk Akun Pelanggan | Dhanis Pro',
-  register: 'Daftar Akun Pelanggan | Dhanis Pro',
-  unauthorized: 'Akses Dibatasi | Dhanis Pro'
+  home: 'dhanisproduction: Sewa Sound System, Lighting & Event Jogja',
+  catalog: 'Katalog Peralatan Event | dhanisproduction',
+  blog: 'Blog & Panduan Teknis Event | dhanisproduction',
+  'blog-detail': 'Detail Artikel Panduan | dhanisproduction',
+  portfolio: 'Portofolio & Dokumentasi Event | dhanisproduction',
+  about: 'Tentang Kami | dhanisproduction',
+  terms: 'Syarat & Ketentuan Sewa | dhanisproduction',
+  privacy: 'Kebijakan Privasi & Keamanan Data | dhanisproduction',
+  'ai-customer': 'Dhanis AI Agent: Konsultasi Kebutuhan Event | dhanisproduction',
+  'rental-request': 'Form Permintaan Penyewaan | dhanisproduction',
+  'my-orders': 'Lacak & Pesanan Saya | dhanisproduction',
+  profile: 'Profil Akun | dhanisproduction',
+  login: 'Masuk Akun Pelanggan | dhanisproduction',
+  register: 'Daftar Akun Pelanggan | dhanisproduction',
+  unauthorized: 'Akses Dibatasi | dhanisproduction'
 };
 
 const PUBLIC_ROUTES = new Set([
@@ -184,15 +184,15 @@ function parsePublicHash(rawHash) {
 function updateDocumentTitle() {
   if (state.route === 'product-detail') {
     const item = state.equipment.find((e) => e.id === state.routeParam);
-    document.title = item ? `${item.name} | Dhanis Pro` : 'Detail Peralatan | Dhanis Pro';
+    document.title = item ? `${item.name} | dhanisproduction` : 'Detail Peralatan | dhanisproduction';
     return;
   }
   if (state.route === 'blog-detail') {
     const guide = TECHNICAL_GUIDES.find((g) => g.id === state.routeParam);
-    document.title = guide ? `${guide.title} | Dhanis Pro` : 'Detail Artikel Panduan | Dhanis Pro';
+    document.title = guide ? `${guide.title} | dhanisproduction` : 'Detail Artikel Panduan | dhanisproduction';
     return;
   }
-  document.title = ROUTE_TITLES[state.route] || 'Dhanis Pro: Manajemen Penyewaan Perlengkapan Event';
+  document.title = ROUTE_TITLES[state.route] || 'dhanisproduction: Manajemen Penyewaan Perlengkapan Event';
 }
 
 function getActiveNavRoute(route) {

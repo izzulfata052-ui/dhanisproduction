@@ -1,7 +1,7 @@
 {
   "id": "./index.html",
-  "name": "Dhanis Production (Dhanis Pro)",
-  "short_name": "Dhanis Production",
+  "name": "dhanisproduction - Dhanis Production",
+  "short_name": "dhanisproduction",
   "description": "Platform manajemen penyewaan perlengkapan event dan asisten konsultasi Dhanis Production Yogyakarta.",
   "start_url": "./index.html",
   "scope": "./",
