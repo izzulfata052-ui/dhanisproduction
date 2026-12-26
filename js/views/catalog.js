@@ -207,9 +207,6 @@ export function updateCatalogResultsUI() {
   document.querySelectorAll('[data-cat-tab]').forEach((el) => {
     el.setAttribute('aria-pressed', el.dataset.catTab === state.catalogCategory ? 'true' : 'false');
   });
-  document.querySelectorAll('[data-catalog-view]').forEach((el) => {
-    el.setAttribute('aria-pressed', el.dataset.catalogView === state.catalogViewMode ? 'true' : 'false');
-  });
 
   if (!container) return;
   const existingHost = document.getElementById('catalog-smear-root');
@@ -267,10 +264,6 @@ export function renderCatalog() {
     <section aria-labelledby="catalog-results-heading">
       <div class="catalog-results-header">
         <h2 id="catalog-results-heading" style="font-size:1.1rem;margin:0;">Daftar Perlengkapan (${items.length} produk)</h2>
-        <div class="catalog-view-switch" role="group" aria-label="Pilih tampilan katalog">
-          <button type="button" class="tab-btn" data-catalog-view="carousel" aria-pressed="${state.catalogViewMode === 'carousel'}">Tampilan Carousel</button>
-          <button type="button" class="tab-btn" data-catalog-view="grid" aria-pressed="${state.catalogViewMode === 'grid'}">Tampilan Grid</button>
-        </div>
       </div>
       <div id="catalog-results-body">${renderCatalogResultsInner(items)}</div>
     </section>

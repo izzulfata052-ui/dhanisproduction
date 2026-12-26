@@ -64,7 +64,7 @@ import {
   syncHomeShowcasesTheme,
   updateHomeSectionUI,
   syncEstimatorControlsUI
-} from './views/home.js?v=20261226m';
+} from './views/home.js?v=20261226n';
 import {
   renderCatalog,
   renderPortfolio,
@@ -74,7 +74,7 @@ import {
   mountCatalogShowcase,
   destroyCatalogShowcase,
   syncCatalogShowcaseTheme
-} from './views/catalog.js?v=20261226m';
+} from './views/catalog.js?v=20261226n';
 import { renderBlog, renderBlogDetail, updateBlogResultsUI } from './views/blog.js';
 import { renderAbout, renderTerms, renderPrivacy } from './views/about.js';
 import {
@@ -1054,12 +1054,6 @@ document.addEventListener('click', async (e) => {
     state.catalogCategory = btn.dataset.filterCat;
     return navigate('catalog');
   }
-  if (btn.dataset.catalogView) {
-    state.catalogViewMode = btn.dataset.catalogView === 'grid' ? 'grid' : 'carousel';
-    if (state.route === 'catalog') updateCatalogResultsUI();
-    else renderApp();
-    return;
-  }
   if (btn.dataset.catTab) {
     state.catalogCategory = btn.dataset.catTab;
     if (state.route === 'catalog') updateCatalogResultsUI();
@@ -1091,16 +1085,6 @@ document.addEventListener('click', async (e) => {
     state.catalogCategory = btn.dataset.brandCat;
     state.catalogQuery = btn.dataset.brandQ || '';
     return navigate('catalog');
-  }
-  if (btn.dataset.homeView) {
-    const [sectionKey, nextMode] = String(btn.dataset.homeView).split(':');
-    if (sectionKey && (nextMode === 'carousel' || nextMode === 'grid')) {
-      if (!state.homeViewModes) state.homeViewModes = {};
-      state.homeViewModes[sectionKey] = nextMode;
-      if (state.route === 'home') updateHomeSectionUI(sectionKey);
-      else renderApp();
-    }
-    return;
   }
   if (btn.dataset.pfCat) {
     state.portfolioCategory = btn.dataset.pfCat;

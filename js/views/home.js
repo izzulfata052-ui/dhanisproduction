@@ -23,7 +23,7 @@ import {
 } from '../core/utils.js';
 import { state } from '../core/state.js';
 import { pulseSwap } from '../core/ui.js';
-import { renderFlagshipProductCard, renderProductCard } from './catalog.js?v=20261226m';
+import { renderFlagshipProductCard, renderProductCard } from './catalog.js?v=20261226n';
 import { createSmearCarousel } from '../components/smear-carousel.js?v=20261226m';
 
 const activeHomeCarousels = new Map();
@@ -31,15 +31,6 @@ let activeHomeCallbacks = {};
 
 function getHomeMode(sectionKey) {
   return state.homeViewModes?.[sectionKey] === 'grid' ? 'grid' : 'carousel';
-}
-
-function renderSectionViewSwitch(sectionKey, ariaLabel) {
-  const mode = getHomeMode(sectionKey);
-  return `
-    <div class="catalog-view-switch" role="group" aria-label="${esc(ariaLabel)}">
-      <button type="button" class="tab-btn" data-home-view="${esc(sectionKey)}:carousel" aria-pressed="${mode === 'carousel'}">Tampilan Carousel</button>
-      <button type="button" class="tab-btn" data-home-view="${esc(sectionKey)}:grid" aria-pressed="${mode === 'grid'}">Tampilan Grid</button>
-    </div>`;
 }
 
 function getHomeFeaturedData() {
@@ -342,10 +333,6 @@ export function mountHomeShowcases(callbacks = null) {
 
 export function updateHomeSectionUI(sectionKey) {
   const mode = getHomeMode(sectionKey);
-  document.querySelectorAll(`[data-home-view^="${sectionKey}:"]`).forEach((btn) => {
-    const [, btnMode] = String(btn.dataset.homeView || '').split(':');
-    btn.setAttribute('aria-pressed', btnMode === mode ? 'true' : 'false');
-  });
   if (sectionKey === 'portfolio') {
     document.querySelectorAll('[data-pf-cat]').forEach((btn) => {
       btn.setAttribute('aria-pressed', btn.dataset.pfCat === state.portfolioCategory ? 'true' : 'false');
@@ -703,7 +690,6 @@ export function renderCustomerHome() {
           <p class="page-desc">Pilih segmen acara untuk mengisi cepat perkiraan alat ke kalkulator estimasi atau melihat dokumentasi proyek serupa.</p>
         </div>
         <div class="home-section-actions">
-          ${renderSectionViewSwitch('segments', 'Pilih tampilan segmen acara')}
           <a href="#about" class="btn btn-secondary" data-nav="about">Tentang Dhanis Production</a>
         </div>
       </div>
@@ -719,7 +705,6 @@ export function renderCustomerHome() {
           <p class="page-desc">Setiap paket sudah mencakup instalasi, kabel utama, serta soundman atau teknisi yang standby sepanjang acara.</p>
         </div>
         <div class="home-section-actions">
-          ${renderSectionViewSwitch('featured', 'Pilih tampilan perlengkapan pilihan')}
           <a href="#catalog" class="btn btn-secondary" data-nav="catalog">Buka Katalog Lengkap (${published.length} Paket)</a>
         </div>
       </div>
@@ -740,7 +725,6 @@ export function renderCustomerHome() {
             (pc) => `<button type="button" class="tab-btn" aria-pressed="${state.portfolioCategory === pc.slug}" data-pf-cat="${esc(pc.slug)}">${esc(pc.label)}</button>`
           ).join('')}
         </div>
-        ${renderSectionViewSwitch('portfolio', 'Pilih tampilan dokumentasi lapangan')}
       </div>
       <div id="home-portfolio-body">${renderHomePortfolioInner()}</div>
     </section>
@@ -968,7 +952,6 @@ export function renderCustomerHome() {
           <p class="page-desc">Bacaan singkat soal hitungan kapasitas watt sound system, beban listrik genset, hingga persiapan cek lokasi.</p>
         </div>
         <div class="home-section-actions">
-          ${renderSectionViewSwitch('guides', 'Pilih tampilan catatan lapangan')}
           <a href="#blog" class="btn btn-secondary" data-nav="blog">Cari &amp; Lihat Semua Panduan</a>
         </div>
       </div>
