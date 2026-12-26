@@ -1,16 +1,31 @@
 {
   "id": "./index.html",
-  "name": "Dhanis Pro: Manajemen Penyewaan Event",
-  "short_name": "Dhanis Pro",
+  "name": "Dhanis Production (Dhanis Pro)",
+  "short_name": "Dhanis Production",
   "description": "Platform manajemen penyewaan perlengkapan event dan asisten konsultasi Dhanis Production Yogyakarta.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F7F7F5",
-  "theme_color": "#14171F",
+  "background_color": "#0A0A0A",
+  "theme_color": "#0A0A0A",
   "lang": "id",
   "categories": ["business", "productivity"],
   "icons": [
+    {
+      "src": "./assets/icons/favicon-48.png",
+      "sizes": "48x48",
+      "type": "image/png"
+    },
+    {
+      "src": "./assets/icons/favicon-96.png",
+      "sizes": "96x96",
+      "type": "image/png"
+    },
+    {
+      "src": "./assets/icons/favicon-144.png",
+      "sizes": "144x144",
+      "type": "image/png"
+    },
     {
       "src": "./assets/icons/icon-192.png",
       "sizes": "192x192",

@@ -5759,9 +5759,9 @@ html[data-theme="dark"] .chat-msg-user .chat-msg-meta {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 560px;
-  height: 68svh;
-  max-height: 640px;
+  min-height: 0;
+  height: auto;
+  max-height: none;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
@@ -5776,8 +5776,9 @@ html[data-theme="dark"] .chat-msg-user .chat-msg-meta {
 
 .smear-stage {
   position: relative;
-  flex: 1 1 auto;
-  min-height: 310px;
+  flex: 0 0 auto;
+  height: clamp(280px, 42svh, 390px);
+  min-height: 280px;
   width: 100%;
   overflow: hidden;
   background: var(--color-bg);
@@ -5885,6 +5886,7 @@ html[data-theme="dark"] .chat-msg-user .chat-msg-meta {
 }
 
 .smear-meta-panel {
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -6070,7 +6072,7 @@ html[data-theme="dark"] .chat-msg-user .chat-msg-meta {
   }
 
   .smear-carousel-shell {
-    min-height: 540px;
+    min-height: 0;
     height: auto;
     max-height: none;
   }
