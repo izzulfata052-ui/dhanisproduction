@@ -69,6 +69,7 @@ export const state = {
   workspaceError: '',
   authSubmitting: false,
   authProviders: { email: true, google: false, apple: false, loaded: false },
+  authEmailToggled: false,
   authNotice: null,
   loginEmailOpen: false,
   registerEmailOpen: false,

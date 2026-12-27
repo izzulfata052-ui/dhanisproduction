@@ -57,11 +57,13 @@ function renderAuthProviderButtons(mode) {
   const panelId = isReg ? 'register-email-panel' : 'login-email-panel';
   const verb = isReg ? 'Daftar' : 'Masuk';
   const showApple = Boolean(state.authProviders?.apple);
+  const googlePending = Boolean(state.authProviders?.loaded && !state.authProviders?.google);
   return `
     <div class="auth-provider-stack" role="group" aria-label="Pilihan metode ${isReg ? 'pendaftaran' : 'masuk'}">
       <button type="button" class="auth-provider-btn auth-provider-google" data-oauth-provider="google" data-oauth-mode="${mode}">
         ${googleLogoSvg()}
         <span>${verb} dengan Google</span>
+        ${googlePending ? '<span class="auth-provider-tag">Segera Aktif</span>' : ''}
       </button>
       ${
         showApple
@@ -750,24 +752,30 @@ export function renderProfile() {
           <a href="#rental-request" class="btn btn-primary" data-nav="rental-request">Buat Permintaan Sewa</a>
         </div>
       </div>
-      <form id="profile-form" class="card" style="margin-bottom:16px;">
+      ${
+        !state.authUser.phone
+          ? '<div class="alert alert-info" style="margin-bottom:14px;">Lengkapi nomor WhatsApp Anda agar tim Admin dapat mengirimkan penawaran resmi lebih cepat.</div>'
+          : ''
+      }
+      <form id="profile-form" class="card" style="margin-bottom:16px;" novalidate>
         <div class="form-group">
           <label for="prof-email" class="form-label">Email Terdaftar</label>
           <input id="prof-email" class="form-control mono" value="${esc(state.authUser.email)}" disabled>
         </div>
         <div class="form-group">
           <label for="prof-name" class="form-label">Nama Lengkap</label>
-          <input id="prof-name" class="form-control" value="${esc(state.reqDraft.customerName || state.authUser.full_name)}" required>
+          <input id="prof-name" class="form-control" value="${esc(state.authUser.full_name || state.reqDraft.customerName)}" required>
         </div>
         <div class="form-group">
           <label for="prof-wa" class="form-label">Nomor WhatsApp</label>
-          <input id="prof-wa" class="form-control" value="${esc(state.reqDraft.whatsapp || state.authUser.phone)}" required>
-          <span class="form-hint">Perubahan kontak di sini disimpan ke draf formulir permintaan sewa perangkat ini.</span>
+          <input id="prof-wa" type="tel" class="form-control" placeholder="08xxxxxxxxxx" value="${esc(state.authUser.phone || state.reqDraft.whatsapp)}" required>
+          <span class="form-hint">Perubahan kontak disimpan langsung ke akun Anda di server dan disinkronkan ke draf formulir permintaan sewa.</span>
         </div>
         <div class="form-group">
           <label for="prof-role" class="form-label">Hak Akses Akun</label>
           <input id="prof-role" class="form-control mono" value="${esc(state.role.toUpperCase())}" disabled>
         </div>
+        <div id="prof-error" class="form-error" hidden></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
           <button type="submit" class="btn btn-primary">Simpan Perubahan Kontak</button>
           <button type="button" class="btn btn-danger" id="logout-btn" data-action="server-logout">Keluar (Logout)</button>

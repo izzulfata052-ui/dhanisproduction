@@ -135,6 +135,26 @@ async function main() {
   assert.equal(resetJson?.data?.reset, true, 'POST /api/v1/ai/reset harus mengembalikan data.reset === true');
   console.log('[PASS] POST /api/v1/ai/reset (200, reset: true)');
 
+  // 12. Auth providers, OAuth redirect & profile auth guard
+  const provRes = await fetch(`${BASE_URL}/api/v1/auth/providers`);
+  assert.equal(provRes.status, 200, `GET /api/v1/auth/providers harus 200, dapat ${provRes.status}`);
+  const provJson = await provRes.json();
+  assert.equal(provJson?.data?.email, true, 'email provider harus true');
+  assert.equal(typeof provJson?.data?.google, 'boolean', 'google provider harus boolean');
+  assert.equal(typeof provJson?.data?.apple, 'boolean', 'apple provider harus boolean');
+
+  const oauthStartRes = await fetch(`${BASE_URL}/api/v1/auth/oauth/google?mode=login`, { redirect: 'manual' });
+  assert.equal(oauthStartRes.status, 302, `GET /api/v1/auth/oauth/google harus 302, dapat ${oauthStartRes.status}`);
+  assert.ok(oauthStartRes.headers.get('location'), 'OAuth start harus mengembalikan header Location');
+
+  const profGuardRes = await fetch(`${BASE_URL}/api/v1/auth/profile`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ full_name: 'Unauth', whatsapp: '081234567890' })
+  });
+  assert.equal(profGuardRes.status, 401, `PATCH /api/v1/auth/profile tanpa sesi harus 401, dapat ${profGuardRes.status}`);
+  console.log(`[PASS] Auth providers (google=${provJson.data.google}, apple=${provJson.data.apple}), OAuth 302 & profile 401 guard`);
+
   console.log('=== SEMUA PENGUJIAN VERCEL PRODUCTION E2E LULUS ===');
 }
 

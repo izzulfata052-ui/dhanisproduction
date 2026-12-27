@@ -6421,6 +6421,19 @@ html[data-theme="dark"] .chat-msg-user .chat-msg-meta {
   display: block;
 }
 
+.auth-provider-tag {
+  margin-left: auto;
+  padding: 3px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface-subtle);
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
 .auth-provider-chevron {
   flex-shrink: 0;
   width: 16px;

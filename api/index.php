@@ -4,6 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/ai_service.php';
 require_once __DIR__ . '/operations_service.php';
+require_once __DIR__ . '/oauth_service.php';
 
 start_secure_session();
 
@@ -84,11 +85,64 @@ try {
 
     if ($method === 'GET' && ($route === '/auth/oauth/google' || $route === '/auth/oauth/apple')) {
         $provider = $route === '/auth/oauth/apple' ? 'apple' : 'google';
-        $mode = (($_GET['mode'] ?? '') === 'register') ? 'register' : 'login';
-        $basePrefix = rtrim(dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/api/index.php')), '/\\');
-        $target = ($basePrefix === '' ? '' : $basePrefix) . '/?oauth_error=' . $provider . '_not_configured#' . $mode;
-        header('Location: ' . $target, true, 302);
-        exit;
+        oauth_handle_start($pdo, $provider);
+    }
+
+    if ($method === 'GET' && $route === '/auth/oauth/google/callback') {
+        oauth_handle_google_callback($pdo);
+    }
+
+    if ($method === 'PATCH' && $route === '/auth/profile') {
+        $actor = require_auth_roles(['customer', 'admin', 'staff', 'owner']);
+        verify_csrf_header();
+        $body = read_json_body(4096);
+        $fullName = mb_substr(trim((string)($body['full_name'] ?? '')), 0, 120);
+        $wa = mb_substr(trim((string)($body['whatsapp'] ?? '')), 0, 32);
+        $waDigits = preg_replace('/\D+/', '', $wa) ?: '';
+        $hasOrg = array_key_exists('organization', $body);
+        $org = $hasOrg ? mb_substr(trim((string)($body['organization'] ?? '')), 0, 120) : null;
+
+        if ($fullName === '') {
+            json_err('VALIDATION_ERROR', 'Nama lengkap wajib diisi.', 422);
+        }
+        if ($wa !== '' && (strlen($waDigits) < 9 || strlen($waDigits) > 15)) {
+            json_err('VALIDATION_ERROR', 'Nomor WhatsApp harus berisi 9 sampai 15 digit angka.', 422);
+        }
+
+        $pdo->beginTransaction();
+        try {
+            $pdo->prepare('UPDATE users SET phone = :phone WHERE id = :id')
+                ->execute([':phone' => $wa, ':id' => $actor['id']]);
+            if ($actor['role'] === 'customer') {
+                if ($hasOrg) {
+                    $pdo->prepare('UPDATE customers SET full_name = :fn, whatsapp_number = :wa, organization_name = :org WHERE user_id = :uid AND deleted_at IS NULL')
+                        ->execute([':fn' => $fullName, ':wa' => $wa, ':org' => ($org !== '' ? $org : 'Individu'), ':uid' => $actor['id']]);
+                } else {
+                    $pdo->prepare('UPDATE customers SET full_name = :fn, whatsapp_number = :wa WHERE user_id = :uid AND deleted_at IS NULL')
+                        ->execute([':fn' => $fullName, ':wa' => $wa, ':uid' => $actor['id']]);
+                }
+            } else {
+                $pdo->prepare('UPDATE staff SET full_name = :fn, phone = :phone WHERE user_id = :uid AND deleted_at IS NULL')
+                    ->execute([':fn' => $fullName, ':phone' => $wa, ':uid' => $actor['id']]);
+            }
+            write_audit_log($pdo, $actor, 'UPDATE_PROFILE', 'users', $actor['id'], null, ['has_phone' => ($wa !== '')]);
+            $pdo->commit();
+        } catch (Throwable $txErr) {
+            $pdo->rollBack();
+            throw $txErr;
+        }
+
+        $updatedUser = [
+            'id' => $actor['id'],
+            'email' => $actor['email'],
+            'role' => $actor['role'],
+            'role_name' => $actor['role_name'],
+            'full_name' => $fullName,
+            'phone' => $wa,
+            'organization' => $hasOrg ? ($org !== '' ? $org : 'Individu') : ($actor['organization'] ?? ''),
+        ];
+        $_SESSION['auth_user'] = $updatedUser;
+        json_ok(['user' => $updatedUser]);
     }
 
     if ($method === 'POST' && $route === '/auth/login') {

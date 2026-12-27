@@ -87,7 +87,7 @@ import {
   renderMyOrders,
   renderProfile,
   trackBookingLive
-} from './views/customer.js?v=20261227b';
+} from './views/customer.js?v=20261227c';
 
 const ROUTE_ALIASES = {
   'ai-agent': 'ai-customer',
@@ -201,6 +201,10 @@ async function ensureAuthProvidersLoaded() {
   if (state.authProviders?.loaded) return state.authProviders;
   if (!hasLocalPhpApi()) {
     state.authProviders = { email: true, google: false, apple: false, loaded: true };
+    if (!state.authEmailToggled) {
+      state.loginEmailOpen = true;
+      state.registerEmailOpen = true;
+    }
     return state.authProviders;
   }
   try {
@@ -212,12 +216,23 @@ async function ensureAuthProvidersLoaded() {
         apple: Boolean(res.data.apple),
         loaded: true
       };
+      if (!state.authProviders.google && !state.authEmailToggled) {
+        state.loginEmailOpen = true;
+        state.registerEmailOpen = true;
+      }
+      if (state.route === 'login' || state.route === 'register') {
+        renderApp();
+      }
       return state.authProviders;
     }
   } catch {
     // Keep conservative default when provider probe fails.
   }
   state.authProviders = { email: true, google: false, apple: false, loaded: true };
+  if (!state.authEmailToggled) {
+    state.loginEmailOpen = true;
+    state.registerEmailOpen = true;
+  }
   return state.authProviders;
 }
 
@@ -876,9 +891,10 @@ function bindViewEvents() {
 
     state.authSubmitting = true;
     const submitBtn = document.getElementById('login-submit-btn');
+    const submitLabel = submitBtn ? submitBtn.querySelector('span') : null;
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Memverifikasi...';
+      if (submitLabel) submitLabel.textContent = 'Memverifikasi...';
     }
     const releaseLoginLoader = showAppLoader('MEMVERIFIKASI AKUN', { mode: 'action', delayMs: 0, minShowMs: 360 });
     try {
@@ -887,7 +903,7 @@ function bindViewEvents() {
       if (!res.ok || !res.data?.user || res.data.user.role !== 'customer') {
         if (submitBtn) {
           submitBtn.disabled = false;
-          submitBtn.textContent = 'Masuk dengan Email';
+          if (submitLabel) submitLabel.textContent = 'Masuk dengan Email';
         }
         setFieldError(err, res.error?.message || 'Email atau kata sandi tidak sesuai.', [emailEl, passEl]);
         return;
@@ -900,7 +916,7 @@ function bindViewEvents() {
       state.authSubmitting = false;
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Masuk dengan Email';
+        if (submitLabel) submitLabel.textContent = 'Masuk dengan Email';
       }
       setFieldError(err, 'Tidak dapat menghubungi server autentikasi.');
     } finally {
@@ -957,10 +973,39 @@ function bindViewEvents() {
     }
   });
 
-  document.getElementById('profile-form')?.addEventListener('submit', (e) => {
+  document.getElementById('profile-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    state.reqDraft.customerName = document.getElementById('prof-name').value.trim();
-    state.reqDraft.whatsapp = document.getElementById('prof-wa').value.trim();
+    const err = document.getElementById('prof-error');
+    const nameEl = document.getElementById('prof-name');
+    const waEl = document.getElementById('prof-wa');
+    clearFieldErrors(e.target, err);
+    const fullName = nameEl.value.trim();
+    const wa = waEl.value.trim();
+    const waDigits = wa.replace(/\D+/g, '');
+    if (!fullName || (wa !== '' && (waDigits.length < 9 || waDigits.length > 15))) {
+      setFieldError(err, 'Isi nama lengkap dan nomor WhatsApp valid (9 sampai 15 digit).', [nameEl, waEl]);
+      return;
+    }
+    if (hasLocalPhpApi() && state.authenticated) {
+      const res = await withAppLoader(
+        'MENYIMPAN PROFIL',
+        () => apiJson('/auth/profile', { method: 'PATCH', csrf: true, body: { full_name: fullName, whatsapp: wa } }),
+        { mode: 'action', minShowMs: 220 }
+      );
+      if (!res.ok || !res.data?.user) {
+        setFieldError(err, res.error?.message || 'Gagal menyimpan perubahan profil ke server.');
+        return;
+      }
+      state.authUser = { ...state.authUser, ...res.data.user };
+      state.reqDraft.customerName = res.data.user.full_name;
+      state.reqDraft.whatsapp = res.data.user.phone || '';
+      persistCustomerSession();
+      showToast('Perubahan kontak akun berhasil disimpan.');
+      renderApp();
+      return;
+    }
+    state.reqDraft.customerName = fullName;
+    state.reqDraft.whatsapp = wa;
     persistCustomerSession();
     showToast('Perubahan kontak draf berhasil disimpan.');
   });
@@ -1078,6 +1123,7 @@ document.addEventListener('click', async (e) => {
   }
   if (btn.dataset.toggleEmailAuth) {
     const mode = btn.dataset.toggleEmailAuth === 'register' ? 'register' : 'login';
+    state.authEmailToggled = true;
     state.authNotice = null;
     if (mode === 'register') {
       state.registerEmailOpen = !state.registerEmailOpen;

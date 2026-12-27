@@ -31,7 +31,7 @@ Options -Indexes
 </Else>
 
 # Block direct HTTP access to dotfiles, secrets, internal PHP helpers, scripts, SQL, docs, and logs
-<FilesMatch "(^\.|composer\.(json|lock)$|package(-lock)?\.json$|\.(sql|ps1|bak|log|pid|md|ini|mjs|py)$|^(phpinfo|bootstrap|ai_service|operations_service)\.php$)">
+<FilesMatch "(^\.|composer\.(json|lock)$|package(-lock)?\.json$|\.(sql|ps1|bak|log|pid|md|ini|mjs|py)$|^(phpinfo|bootstrap|ai_service|operations_service|oauth_service)\.php$)">
     Require all denied
 </FilesMatch>
 

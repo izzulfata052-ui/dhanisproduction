@@ -179,7 +179,19 @@ async function main() {
     const unauthWs = await pub.req('/internal/workspace');
     assert.equal(unauthWs.status, 401, 'Unauthenticated internal workspace must return 401');
 
-    // Portal login isolation checks
+    // Portal login isolation checks & OAuth providers probe
+    const providersRes = await pub.req('/auth/providers');
+    assert.equal(providersRes.status, 200, 'GET /auth/providers must return 200');
+    assert.equal(providersRes.json?.data?.email, true, 'Email auth provider must be enabled');
+    assert.equal(typeof providersRes.json?.data?.google, 'boolean');
+    assert.equal(typeof providersRes.json?.data?.apple, 'boolean');
+
+    const unauthProf = await pub.req('/auth/profile', {
+      method: 'PATCH',
+      body: { full_name: 'Unauth', whatsapp: '081234567890' }
+    });
+    assert.equal(unauthProf.status, 401, 'Unauthenticated PATCH /auth/profile must return 401');
+
     const adminOnCustomerPortal = await pub.req('/auth/login', {
       method: 'POST',
       body: { email: 'admin@dhanispro.local', password: LOCAL_PASS, portal: 'customer' }
@@ -196,9 +208,29 @@ async function main() {
 
     console.log('[PASS] Health check, unauthenticated 401 guard & portal login isolation verified');
 
-    // 2. Customer creates a multi-day booking
+    // 2. Customer creates a multi-day booking & updates profile
     const cust = new ApiSession();
-    await cust.login('customer@dhanispro.local');
+    const custLogin = await cust.login('customer@dhanispro.local');
+    const origProfName = custLogin?.user?.full_name || 'Pelanggan Demo';
+    const origProfWa = custLogin?.user?.phone || '081234567890';
+    const profNoCsrf = await cust.req('/auth/profile', {
+      method: 'PATCH',
+      body: { full_name: `${origProfName} QA`, whatsapp: '081299990001' }
+    });
+    assert.equal(profNoCsrf.status, 403, 'PATCH /auth/profile without CSRF must return 403');
+    const profPatch = await cust.req('/auth/profile', {
+      method: 'PATCH',
+      csrf: true,
+      body: { full_name: `${origProfName} QA`, whatsapp: '081299990001' }
+    });
+    assert.equal(profPatch.status, 200, `PATCH /auth/profile failed: ${JSON.stringify(profPatch.json)}`);
+    assert.equal(profPatch.json?.data?.user?.phone, '081299990001');
+    const profRestore = await cust.req('/auth/profile', {
+      method: 'PATCH',
+      csrf: true,
+      body: { full_name: origProfName, whatsapp: origProfWa }
+    });
+    assert.equal(profRestore.status, 200, 'Profile restore must succeed');
     const custForbid = await cust.req('/internal/workspace');
     assert.equal(custForbid.status, 403, 'Customer must be forbidden from /internal/workspace');
 

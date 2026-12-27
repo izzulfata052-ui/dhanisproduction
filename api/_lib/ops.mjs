@@ -555,6 +555,58 @@ export async function handleChangePassword(req, res) {
   return jsonOk(res, { updated: true });
 }
 
+export async function handleUpdateProfile(req, res) {
+  const actor = await requireAuthRoles(req, res, ['customer', 'admin', 'staff', 'owner']);
+  if (!actor || !verifyCsrfHeader(req, res, actor)) return;
+  const body = await readJsonBody(req, 4096);
+  const fullName = String(body.full_name || '').trim().slice(0, 120);
+  const wa = String(body.whatsapp || '').trim().slice(0, 32);
+  const waDigits = wa.replace(/\D+/g, '');
+  const org = body.organization !== undefined ? String(body.organization || '').trim().slice(0, 120) : null;
+
+  if (!fullName) {
+    return jsonErr(res, 'VALIDATION_ERROR', 'Nama lengkap wajib diisi.', 422);
+  }
+  if (wa !== '' && (waDigits.length < 9 || waDigits.length > 15)) {
+    return jsonErr(res, 'VALIDATION_ERROR', 'Nomor WhatsApp harus berisi 9 sampai 15 digit angka.', 422);
+  }
+
+  await withTx(async (client) => {
+    await client.query('UPDATE users SET phone = $1, updated_at = NOW() WHERE id = $2', [wa, actor.id]);
+    if (actor.role === 'customer') {
+      if (org !== null) {
+        await client.query(
+          'UPDATE customers SET full_name = $1, whatsapp_number = $2, organization_name = $3, updated_at = NOW() WHERE user_id = $4 AND deleted_at IS NULL',
+          [fullName, wa, org || 'Individu', actor.id]
+        );
+      } else {
+        await client.query(
+          'UPDATE customers SET full_name = $1, whatsapp_number = $2, updated_at = NOW() WHERE user_id = $3 AND deleted_at IS NULL',
+          [fullName, wa, actor.id]
+        );
+      }
+    } else {
+      await client.query(
+        'UPDATE staff SET full_name = $1, phone = $2 WHERE user_id = $3 AND deleted_at IS NULL',
+        [fullName, wa, actor.id]
+      );
+    }
+    await writeAuditLog(client, actor, 'UPDATE_PROFILE', 'users', actor.id, null, { has_phone: wa !== '' }, clientIp(req));
+  });
+
+  const updatedUser = {
+    id: actor.id,
+    email: actor.email,
+    role: actor.role,
+    role_name: actor.role_name,
+    full_name: fullName,
+    phone: wa,
+    organization: org !== null ? (org || 'Individu') : (actor.organization || ''),
+  };
+  setSessionCookie(req, res, updatedUser, actor.csrf);
+  return jsonOk(res, { user: updatedUser });
+}
+
 export async function handleCategories(req, res) {
   const r = await query('SELECT id, slug, code, name, sort_order FROM equipment_categories WHERE is_active = 1 ORDER BY sort_order ASC');
   return jsonOk(res, r.rows);

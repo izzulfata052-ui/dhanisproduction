@@ -45,6 +45,7 @@ export default async function handler(req, res) {
     if (method === 'POST' && route === '/auth/register') return await ops.handleRegister(req, res);
     if (method === 'POST' && route === '/auth/logout') return await ops.handleLogout(req, res);
     if (method === 'POST' && route === '/auth/change-password') return await ops.handleChangePassword(req, res);
+    if (method === 'PATCH' && route === '/auth/profile') return await ops.handleUpdateProfile(req, res);
     if (method === 'GET' && route === '/auth/my-bookings') return await ops.handleMyBookings(req, res);
 
     if (method === 'GET' && route === '/categories') return await ops.handleCategories(req, res);

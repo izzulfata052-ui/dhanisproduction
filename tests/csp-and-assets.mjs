@@ -100,6 +100,7 @@ async function main() {
     '/api/bootstrap.php',
     '/api/ai_service.php',
     '/api/operations_service.php',
+    '/api/oauth_service.php',
     '/storage/',
     '/storage/uploads/payments/.gitkeep',
     '/backups/',
