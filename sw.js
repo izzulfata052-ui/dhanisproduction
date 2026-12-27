@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dhanis-pro-shell-v82';
+const CACHE_NAME = 'dhanis-pro-shell-v83';
 const ASSETS = [
   './',
   './index.html',
@@ -25,8 +25,8 @@ const ASSETS = [
   './js/views/catalog.js?v=20261226n',
   './js/views/blog.js',
   './js/views/about.js',
-  './js/views/customer.js?v=20261227a',
-  './js/app.js?v=20261227a',
+  './js/views/customer.js?v=20261227b',
+  './js/app.js?v=20261227b',
   './favicon.ico',
   './assets/icons/favicon-32.png',
   './assets/icons/favicon-48.png',

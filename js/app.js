@@ -87,7 +87,7 @@ import {
   renderMyOrders,
   renderProfile,
   trackBookingLive
-} from './views/customer.js?v=20261227a';
+} from './views/customer.js?v=20261227b';
 
 const ROUTE_ALIASES = {
   'ai-agent': 'ai-customer',

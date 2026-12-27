@@ -56,16 +56,21 @@ function renderAuthProviderButtons(mode) {
   const emailOpen = isReg ? Boolean(state.registerEmailOpen) : Boolean(state.loginEmailOpen);
   const panelId = isReg ? 'register-email-panel' : 'login-email-panel';
   const verb = isReg ? 'Daftar' : 'Masuk';
+  const showApple = Boolean(state.authProviders?.apple);
   return `
     <div class="auth-provider-stack" role="group" aria-label="Pilihan metode ${isReg ? 'pendaftaran' : 'masuk'}">
       <button type="button" class="auth-provider-btn auth-provider-google" data-oauth-provider="google" data-oauth-mode="${mode}">
         ${googleLogoSvg()}
         <span>${verb} dengan Google</span>
       </button>
-      <button type="button" class="auth-provider-btn auth-provider-apple" data-oauth-provider="apple" data-oauth-mode="${mode}">
+      ${
+        showApple
+          ? `<button type="button" class="auth-provider-btn auth-provider-apple" data-oauth-provider="apple" data-oauth-mode="${mode}">
         ${appleLogoSvg()}
         <span>${verb} dengan Apple</span>
-      </button>
+      </button>`
+          : ''
+      }
       <button type="button" class="auth-provider-btn auth-provider-email" data-toggle-email-auth="${mode}" aria-expanded="${emailOpen ? 'true' : 'false'}" aria-controls="${panelId}">
         ${emailLogoSvg()}
         <span>${verb} dengan Email</span>
@@ -115,7 +120,7 @@ export function renderRegister() {
     <div class="auth-card-wrap">
       <div class="card auth-card">
         <h1>Buat Akun Pelanggan</h1>
-        <p class="page-desc auth-card-desc">Daftar dengan Google, Apple, atau Email untuk menyimpan riwayat permintaan sewa dan melihat penawaran resmi dari tim kami.</p>
+        <p class="page-desc auth-card-desc">Daftar dengan ${state.authProviders?.apple ? 'Google, Apple, atau Email' : 'Google atau Email'} untuk menyimpan riwayat permintaan sewa dan melihat penawaran resmi dari tim kami.</p>
         ${renderAuthNoticeBox()}
         ${renderAuthProviderButtons('register')}
         <div id="register-email-panel" class="auth-email-panel"${emailOpen ? '' : ' hidden'}>
