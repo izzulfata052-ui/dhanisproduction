@@ -69,6 +69,28 @@ try {
         ]);
     }
 
+    if ($method === 'GET' && $route === '/auth/providers') {
+        $googleEnabled = env_val('GOOGLE_CLIENT_ID', '') !== '' && env_val('GOOGLE_CLIENT_SECRET', '') !== '';
+        $appleEnabled = env_val('APPLE_CLIENT_ID', '') !== ''
+            && env_val('APPLE_TEAM_ID', '') !== ''
+            && env_val('APPLE_KEY_ID', '') !== ''
+            && env_val('APPLE_PRIVATE_KEY', '') !== '';
+        json_ok([
+            'email' => true,
+            'google' => $googleEnabled,
+            'apple' => $appleEnabled,
+        ]);
+    }
+
+    if ($method === 'GET' && ($route === '/auth/oauth/google' || $route === '/auth/oauth/apple')) {
+        $provider = $route === '/auth/oauth/apple' ? 'apple' : 'google';
+        $mode = (($_GET['mode'] ?? '') === 'register') ? 'register' : 'login';
+        $basePrefix = rtrim(dirname(dirname($_SERVER['SCRIPT_NAME'] ?? '/api/index.php')), '/\\');
+        $target = ($basePrefix === '' ? '' : $basePrefix) . '/?oauth_error=' . $provider . '_not_configured#' . $mode;
+        header('Location: ' . $target, true, 302);
+        exit;
+    }
+
     if ($method === 'POST' && $route === '/auth/login') {
         $body = read_json_body(8192);
         $email = strtolower(trim((string)($body['email'] ?? '')));

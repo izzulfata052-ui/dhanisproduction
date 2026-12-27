@@ -1,5 +1,6 @@
 import { jsonErr } from './_lib/auth.mjs';
 import * as ops from './_lib/ops.mjs';
+import * as oauth from './_lib/oauth.mjs';
 import { handleAiChat, handleAiStream, handleAiReset } from './_lib/ai.mjs';
 
 export const config = {
@@ -35,6 +36,11 @@ export default async function handler(req, res) {
     let m;
     if (method === 'GET' && (route === '/' || route === '/health')) return await ops.handleHealth(req, res);
     if (method === 'GET' && route === '/auth/me') return await ops.handleAuthMe(req, res);
+    if (method === 'GET' && route === '/auth/providers') return await oauth.handleAuthProviders(req, res);
+    if (method === 'GET' && route === '/auth/oauth/google') return await oauth.handleOAuthStart(req, res, 'google', sp);
+    if (method === 'GET' && route === '/auth/oauth/google/callback') return await oauth.handleOAuthCallback(req, res, 'google', sp);
+    if (method === 'GET' && route === '/auth/oauth/apple') return await oauth.handleOAuthStart(req, res, 'apple', sp);
+    if ((method === 'POST' || method === 'GET') && route === '/auth/oauth/apple/callback') return await oauth.handleOAuthCallback(req, res, 'apple', sp);
     if (method === 'POST' && route === '/auth/login') return await ops.handleLogin(req, res);
     if (method === 'POST' && route === '/auth/register') return await ops.handleRegister(req, res);
     if (method === 'POST' && route === '/auth/logout') return await ops.handleLogout(req, res);

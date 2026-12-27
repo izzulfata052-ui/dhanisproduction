@@ -13,6 +13,7 @@ import {
   todayISO,
   daysBetweenInclusive,
   hasLocalPhpApi,
+  getBasePrefix,
   navIconSvg,
   copyTextToClipboard,
   prefersReducedMotion
@@ -86,7 +87,7 @@ import {
   renderMyOrders,
   renderProfile,
   trackBookingLive
-} from './views/customer.js';
+} from './views/customer.js?v=20261227a';
 
 const ROUTE_ALIASES = {
   'ai-agent': 'ai-customer',
@@ -164,7 +165,9 @@ function getPublicNavConfig() {
 }
 
 function parsePublicHash(rawHash) {
-  const cleaned = String(rawHash || '').replace(/^#/, '').trim();
+  const withoutHash = String(rawHash || '').replace(/^#/, '').trim();
+  const qIdx = withoutHash.indexOf('?');
+  const cleaned = (qIdx >= 0 ? withoutHash.slice(0, qIdx) : withoutHash).trim();
   if (!cleaned) return { route: 'home', param: null };
   const slashIdx = cleaned.indexOf('/');
   if (slashIdx === -1) return { route: cleaned, param: null };
@@ -179,6 +182,74 @@ function parsePublicHash(rawHash) {
     }
   }
   return { route, param };
+}
+
+const OAUTH_ERROR_MESSAGES = {
+  google_not_configured: 'Login Google belum diaktifkan di server ini. Sementara gunakan tombol Email di bawah ini untuk masuk atau mendaftar.',
+  apple_not_configured: 'Login Apple belum diaktifkan di server ini. Sementara gunakan tombol Email di bawah ini untuk masuk atau mendaftar.',
+  cancelled: 'Proses masuk dibatalkan. Silakan pilih metode lain atau coba kembali.',
+  invalid_state: 'Sesi otorisasi tidak valid atau kedaluwarsa. Silakan coba masuk kembali.',
+  internal_role_blocked: 'Akun tim internal tidak dapat masuk melalui portal pelanggan. Gunakan Portal Operasional (/admin/).',
+  account_disabled: 'Akun Anda sedang dinonaktifkan. Hubungi Administrator Dhanis Production.',
+  email_required: 'Penyedia tidak membagikan alamat email Anda. Silakan gunakan metode Email.',
+  email_unverified: 'Email pada akun tersebut belum terverifikasi. Verifikasi email terlebih dahulu atau gunakan metode Email.',
+  rate_limited: 'Terlalu banyak percobaan login dalam waktu singkat. Coba lagi beberapa menit lagi.',
+  oauth_failed: 'Gagal memverifikasi login dari penyedia. Silakan coba lagi atau gunakan metode Email.'
+};
+
+async function ensureAuthProvidersLoaded() {
+  if (state.authProviders?.loaded) return state.authProviders;
+  if (!hasLocalPhpApi()) {
+    state.authProviders = { email: true, google: false, apple: false, loaded: true };
+    return state.authProviders;
+  }
+  try {
+    const res = await apiJson('/auth/providers');
+    if (res.ok && res.data) {
+      state.authProviders = {
+        email: res.data.email !== false,
+        google: Boolean(res.data.google),
+        apple: Boolean(res.data.apple),
+        loaded: true
+      };
+      return state.authProviders;
+    }
+  } catch {
+    // Keep conservative default when provider probe fails.
+  }
+  state.authProviders = { email: true, google: false, apple: false, loaded: true };
+  return state.authProviders;
+}
+
+function consumeOAuthSearchParams() {
+  try {
+    const params = new URLSearchParams(window.location.search || '');
+    const oauthOk = params.get('oauth');
+    const oauthErr = params.get('oauth_error');
+    if (!oauthOk && !oauthErr) return;
+
+    if (oauthOk === 'google' || oauthOk === 'apple') {
+      const label = oauthOk === 'apple' ? 'Apple' : 'Google';
+      state.authNotice = null;
+      showToast(`Berhasil masuk menggunakan ${label}.`);
+    } else if (oauthErr) {
+      const msg = OAUTH_ERROR_MESSAGES[oauthErr] || OAUTH_ERROR_MESSAGES.oauth_failed;
+      const isInfo = oauthErr === 'google_not_configured' || oauthErr === 'apple_not_configured' || oauthErr === 'cancelled';
+      state.authNotice = { type: isInfo ? 'info' : 'error', message: msg };
+      if (oauthErr === 'google_not_configured' || oauthErr === 'apple_not_configured') {
+        state.loginEmailOpen = true;
+        state.registerEmailOpen = true;
+      }
+    }
+
+    params.delete('oauth');
+    params.delete('oauth_error');
+    const qs = params.toString();
+    const cleanUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash || ''}`;
+    window.history.replaceState(null, '', cleanUrl);
+  } catch {
+    // Ignore history API errors in restricted environments.
+  }
 }
 
 function updateDocumentTitle() {
@@ -816,7 +887,7 @@ function bindViewEvents() {
       if (!res.ok || !res.data?.user || res.data.user.role !== 'customer') {
         if (submitBtn) {
           submitBtn.disabled = false;
-          submitBtn.textContent = 'Masuk Sekarang';
+          submitBtn.textContent = 'Masuk dengan Email';
         }
         setFieldError(err, res.error?.message || 'Email atau kata sandi tidak sesuai.', [emailEl, passEl]);
         return;
@@ -829,7 +900,7 @@ function bindViewEvents() {
       state.authSubmitting = false;
       if (submitBtn) {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Masuk Sekarang';
+        submitBtn.textContent = 'Masuk dengan Email';
       }
       setFieldError(err, 'Tidak dapat menghubungi server autentikasi.');
     } finally {
@@ -1002,7 +1073,43 @@ document.addEventListener('click', async (e) => {
   if (btn.id === 'auth-btn') {
     if (btn.tagName === 'A' && isModifiedClick(e)) return;
     if (btn.tagName === 'A') e.preventDefault();
+    state.authNotice = null;
     return navigate(state.authenticated && state.authUser && state.role === 'customer' ? 'profile' : 'login');
+  }
+  if (btn.dataset.toggleEmailAuth) {
+    const mode = btn.dataset.toggleEmailAuth === 'register' ? 'register' : 'login';
+    state.authNotice = null;
+    if (mode === 'register') {
+      state.registerEmailOpen = !state.registerEmailOpen;
+    } else {
+      state.loginEmailOpen = !state.loginEmailOpen;
+    }
+    renderApp();
+    if (mode === 'register' && state.registerEmailOpen) {
+      document.getElementById('reg-name')?.focus();
+    } else if (mode === 'login' && state.loginEmailOpen) {
+      document.getElementById('login-email')?.focus();
+    }
+    return;
+  }
+  if (btn.dataset.oauthProvider) {
+    const provider = btn.dataset.oauthProvider === 'apple' ? 'apple' : 'google';
+    const mode = btn.dataset.oauthMode === 'register' ? 'register' : 'login';
+    const label = provider === 'apple' ? 'Apple' : 'Google';
+    const providers = await ensureAuthProvidersLoaded();
+    if (!providers[provider]) {
+      state.authNotice = {
+        type: 'info',
+        message: `${mode === 'register' ? 'Pendaftaran' : 'Login'} ${label} belum diaktifkan di server ini. Sementara gunakan formulir Email di bawah ini.`
+      };
+      if (mode === 'register') state.registerEmailOpen = true;
+      else state.loginEmailOpen = true;
+      renderApp();
+      return;
+    }
+    showAppLoader(`MENGHUBUNGKAN KE ${label.toUpperCase()}`, { mode: 'action', delayMs: 0, minShowMs: 250 });
+    window.location.assign(`${getBasePrefix()}/api/v1/auth/oauth/${provider}?mode=${mode}`);
+    return;
   }
   if (btn.id === 'brand-home-link') {
     if (btn.tagName === 'A' && isModifiedClick(e)) return;
@@ -1394,6 +1501,8 @@ function syncThemeToggleUI() {
 
 document.documentElement.setAttribute('data-theme', state.theme);
 syncThemeToggleUI();
+consumeOAuthSearchParams();
+ensureAuthProvidersLoaded().catch(() => {});
 
 const initialHash = window.location.hash.replace(/^#/, '').trim();
 const parsedInitial = initialHash ? parsePublicHash(initialHash) : null;

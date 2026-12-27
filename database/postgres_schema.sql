@@ -322,3 +322,14 @@ CREATE TABLE IF NOT EXISTS uploaded_files (
   data BYTEA NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS user_oauth_identities (
+  id CHAR(36) PRIMARY KEY,
+  user_id CHAR(36) NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  provider VARCHAR(24) NOT NULL,
+  provider_subject VARCHAR(191) NOT NULL,
+  provider_email VARCHAR(191) NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (provider, provider_subject)
+);
+CREATE INDEX IF NOT EXISTS idx_oauth_identities_user ON user_oauth_identities(user_id);
